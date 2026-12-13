@@ -39,6 +39,7 @@ Proxies brauchen pro Stunde Video grob 30 Minuten, deshalb im Hintergrund starte
 
 - Tasten: Leertaste Play, Pfeile ±2 s, `J`/`L` ±10 s, `I` Start, `O` Ende (legt den Clip an), `1`/`2`/`3` Tempo 1x/2x/4x, `N` nächster Kandidat, Enter übernimmt ihn, `F` wechselt den Fokus.
 - Fokus `ganz` skaliert das ganze Bild. `links`, `mitte`, `rechts` schneiden 1920x1080 aus dem Original, unten bündig, ohne Hochskalieren.
+- Je Clip: rotes X löscht ihn, „Ton an/aus“ schaltet seinen Ton im fertigen Video ab (z. B. wenn jemand schimpft). Ein stummer Clip bekommt eine stille Tonspur, damit concat alle Clips gleich kopieren kann.
 - Der Stand liegt im `localStorage` des Browsers. Sicherung ist die exportierte `highlights.json`, sie lässt sich wieder laden.
 
 ## Stolperfallen

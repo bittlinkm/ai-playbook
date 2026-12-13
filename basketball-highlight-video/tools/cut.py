@@ -2,7 +2,8 @@
 
 Usage: python cut.py <highlights.json> <video-dir> <out.mp4>
 
-highlights.json: {"clips": [{"video": "A.MP4", "start": 12.5, "end": "00:00:30", "focus": "ganz|links|mitte|rechts"}]}
+highlights.json: {"clips": [{"video": "A.MP4", "start": 12.5, "end": "00:00:30", "focus": "ganz|links|mitte|rechts",
+                             "mute": false}]}
 """
 import json
 import sys
@@ -35,6 +36,9 @@ def validate(clips):
         clip["start"] = ffmpeg_util.parse_time(clip["start"])
         clip["end"] = ffmpeg_util.parse_time(clip["end"])
         clip.setdefault("focus", "ganz")
+        clip.setdefault("mute", False)
+        if not isinstance(clip["mute"], bool):
+            raise ValueError(f"clip {n}: mute must be true or false")
         if clip["end"] <= clip["start"]:
             raise ValueError(f"clip {n}: end {clip['end']} is not after start {clip['start']}")
         if clip["focus"] not in FOCI:
@@ -49,10 +53,13 @@ def load_clips(path):
 
 def clip_args(clip, video_dir, out, encoder, width, height):
     length = clip["end"] - clip["start"]
+    fades = f"afade=t=in:d={FADE},afade=t=out:st={length - FADE:.3f}:d={FADE}"
+    # Muted clips keep a silent track, so concat can copy all clips alike.
+    audio = "volume=0" if clip.get("mute") else fades
     return ["-ss", ffmpeg_util.format_time(clip["start"]), "-i", str(Path(video_dir) / clip["video"]),
             "-t", f"{length:.3f}", "-map", "0:v:0", "-map", "0:a:0",
             "-vf", focus_filter(clip["focus"], width, height) + ",setsar=1,format=yuv420p",
-            "-af", f"afade=t=in:d={FADE},afade=t=out:st={length - FADE:.3f}:d={FADE}",
+            "-af", audio,
             *ffmpeg_util.video_encoder_args(encoder, qp=20), "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
             "-write_tmcd", "0", str(out)]
 
@@ -73,7 +80,8 @@ def main(argv):
         for n, clip in enumerate(clips, start=1):
             part = Path(tmp) / f"{n:03d}.mp4"
             width, height = ffmpeg_util.frame_size(video_dir / clip["video"])
-            print(f"{n}/{len(clips)} {clip['video']} {ffmpeg_util.format_time(clip['start'])} {clip['focus']}", flush=True)
+            mute = " ohne Ton" if clip["mute"] else ""
+            print(f"{n}/{len(clips)} {clip['video']} {ffmpeg_util.format_time(clip['start'])} {clip['focus']}{mute}", flush=True)
             ffmpeg_util.run(clip_args(clip, video_dir, part, encoder, width, height))
             parts.append(part.resolve())
         listing = Path(tmp) / "list.txt"

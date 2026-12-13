@@ -37,6 +37,17 @@ class ClipTests(unittest.TestCase):
         self.assertIn("afade=t=out:st=12.300:d=0.2", args[args.index("-af") + 1])
         self.assertEqual(args[-1], str(Path("out/001.mp4")))
 
+    def test_muted_clip_keeps_a_silent_audio_track(self):
+        # concat with -c copy needs the same streams in every clip.
+        args = cut.clip_args(self.clip(mute=True), Path("src"), Path("o.mp4"), "libx264", 2688, 1512)
+        self.assertIn("0:a:0", args)
+        self.assertTrue(args[args.index("-af") + 1].startswith("volume=0"))
+
+    def test_mute_defaults_to_off_and_must_be_a_flag(self):
+        self.assertIs(cut.validate([self.clip()])[0]["mute"], False)
+        with self.assertRaises(ValueError):
+            cut.validate([self.clip(mute="ja")])
+
     def test_validate_rejects_bad_clips(self):
         with self.assertRaises(ValueError):
             cut.validate([self.clip(end=100.0)])

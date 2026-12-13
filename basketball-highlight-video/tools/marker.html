@@ -34,6 +34,9 @@
   input.note { flex:1; min-width:120px; }
   kbd { font-size:11px; padding:0 4px; border:1px solid var(--line); border-radius:3px; }
   #msg { color:var(--warn); }
+  button.x { margin-left:auto; color:#ff6b6b; border-color:#7a3434; font-weight:700; padding:2px 9px; }
+  button.x:hover { background:#7a3434; color:#fff; border-color:#ff6b6b; }
+  button.mute.on { background:#5a2f2f; border-color:#ff6b6b; }
   footer { padding:10px 12px; border-top:1px solid var(--line); display:flex; gap:8px; flex-wrap:wrap; }
   @media (max-width: 900px) { body { grid-template-columns:1fr; grid-template-rows:60vh 1fr; } aside { border-left:0; border-top:1px solid var(--line); } }
 </style>
@@ -90,10 +93,17 @@ function load(name, at) {
   if (at != null) { const go = () => { v.currentTime = at; }; v.readyState >= 1 ? go() : v.addEventListener("loadedmetadata", go, { once: true }); }
   render();
 }
-function play(from, to) { stopAt = to ?? null; v.currentTime = from; v.play(); }
+// A muted clip previews muted; the player's own mute comes back afterwards.
+let restoreMute = null;
+function endPreview() { stopAt = null; if (restoreMute != null) { v.muted = restoreMute; restoreMute = null; } }
+function play(from, to, mute = false) {
+  endPreview();
+  if (mute) { restoreMute = v.muted; v.muted = true; }
+  stopAt = to ?? null; v.currentTime = from; v.play();
+}
 function addClip(start, end, note = "") {
   if (!(end > start)) { msg("Ende muss nach Start liegen"); return; }
-  const clip = { video: current, start: +start.toFixed(2), end: +end.toFixed(2), focus: "ganz", note };
+  const clip = { video: current, start: +start.toFixed(2), end: +end.toFixed(2), focus: "ganz", note, mute: false };
   clips.push(clip); selClip = clip; save(); msg(`Clip ${fmt(start)}–${fmt(end)} angelegt`);
 }
 function takeCand(c) {
@@ -128,7 +138,8 @@ function render() {
   } else {
     list.innerHTML = clips.length ? clips.map((k, i) => `
       <div class="item ${k === selClip ? "sel" : ""}" data-i="${i}">
-        <div class="row"><b>#${i + 1}</b><span class="muted">${esc(k.video.replace(/^DJI_\d{8}/, ""))}</span><span class="muted">${fmt(k.end - k.start)}</span></div>
+        <div class="row"><b>#${i + 1}</b><span class="muted">${esc(k.video.replace(/^DJI_\d{8}/, ""))}</span><span class="muted">${fmt(k.end - k.start)}</span>
+          <button class="x" data-act="del" title="Clip löschen">✕</button></div>
         <div class="row">
           <input class="t" data-f="start" value="${fmt(k.start)}"><button data-act="s-">−½</button><button data-act="s+">+½</button>
           <input class="t" data-f="end" value="${fmt(k.end)}"><button data-act="e-">−½</button><button data-act="e+">+½</button>
@@ -137,7 +148,8 @@ function render() {
           <select data-f="focus">${FOCI.map((f) => `<option ${f === k.focus ? "selected" : ""}>${f}</option>`).join("")}</select>
           <input class="note" data-f="note" placeholder="Notiz" value="${esc(k.note)}">
         </div>
-        <div class="row"><button data-act="play">▶ ansehen</button><button data-act="del">entfernen</button></div>
+        <div class="row"><button data-act="play">▶ ansehen</button>
+          <button class="mute ${k.mute ? "on" : ""}" data-act="mute" title="Ton dieses Clips im fertigen Video">${k.mute ? "🔇 Ton aus" : "🔊 Ton an"}</button></div>
       </div>`).join("") : `<div class="item muted">Noch keine Clips. Kandidat übernehmen oder mit I/O markieren.</div>`;
   }
   renderTimeline();
@@ -150,7 +162,7 @@ $("tabK").onclick = () => { tab = "k"; render(); };
 v.onerror = () => msg("Proxy fehlt oder lässt sich nicht abspielen: " + (VIDEOS.find((x) => x.video === current) || {}).proxy);
 v.ontimeupdate = () => {
   $("clock").textContent = `${fmt(v.currentTime)} · ${v.playbackRate}x` + (markIn != null ? ` · Start ${fmt(markIn)}` : "");
-  if (stopAt != null && v.currentTime >= stopAt) { v.pause(); stopAt = null; }
+  if (stopAt != null && v.currentTime >= stopAt) { v.pause(); endPreview(); }
   renderTimeline();
 };
 $("timeline").onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); v.currentTime = (e.clientX - r.left) / r.width * (v.duration || 0); };
@@ -164,8 +176,9 @@ $("list").addEventListener("click", (e) => {
     const k = clips[+item.dataset.i]; selClip = k;
     if (current !== k.video) load(k.video);
     const step = { "s-": ["start", -0.5], "s+": ["start", 0.5], "e-": ["end", -0.5], "e+": ["end", 0.5] }[act];
-    if (act === "play") play(k.start, k.end);
-    else if (act === "del") { clips.splice(+item.dataset.i, 1); selClip = null; save(); }
+    if (act === "play") play(k.start, k.end, k.mute);
+    else if (act === "del") { clips.splice(+item.dataset.i, 1); selClip = null; save(); msg("Clip gelöscht"); }
+    else if (act === "mute") { k.mute = !k.mute; save(); msg(k.mute ? "Clip ohne Ton" : "Clip mit Ton"); }
     else if (step) { const n = +(k[step[0]] + step[1]).toFixed(2); if (step[0] === "start" ? n < k.end : n > k.start) { k[step[0]] = Math.max(0, n); save(); v.currentTime = k[step[0]]; } }
     else if (!e.target.matches("input, select")) render();
   }
@@ -202,7 +215,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 $("export").onclick = () => {
-  const data = { clips: clips.map(({ video, start, end, focus, note }) => ({ video, start, end, focus, note })) };
+  const data = { clips: clips.map(({ video, start, end, focus, note, mute }) => ({ video, start, end, focus, note, mute: !!mute })) };
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
   a.download = "highlights.json"; a.click(); URL.revokeObjectURL(a.href);
@@ -210,7 +223,7 @@ $("export").onclick = () => {
 $("importBtn").onclick = () => $("importFile").click();
 $("importFile").onchange = async (e) => {
   const file = e.target.files[0]; if (!file) return;
-  try { clips = JSON.parse(await file.text()).clips.map((k) => ({ focus: "ganz", note: "", ...k })); save(); tab = "k"; render(); msg(`${clips.length} Clips geladen`); }
+  try { clips = JSON.parse(await file.text()).clips.map((k) => ({ focus: "ganz", note: "", mute: false, ...k })); save(); tab = "k"; render(); msg(`${clips.length} Clips geladen`); }
   catch { msg("Datei ist kein highlights.json"); }
 };
 
