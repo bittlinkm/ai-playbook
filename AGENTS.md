@@ -13,6 +13,7 @@ Die `AGENTS.md` des Projekts nennt in der Zeile `Bereich:` einen oder mehrere Be
 | dev | `dev/AGENTS.md` | Entwicklung: Stories, Tests, Code, Deployment |
 | marketing | `marketing/AGENTS.md` | Marketing |
 | social-media | `social-media/AGENTS.md` | Social Media |
+| basketball-highlight-video | `basketball-highlight-video/AGENTS.md` | Highlight-Video eines Spielers aus Basketball-Aufnahmen |
 
 Ohne Angabe: bei Entwicklungsarbeit `dev/AGENTS.md` lesen, sonst fragen. Fehlt die Zeile im Projekt, einmal darauf hinweisen. Vorlage: `dev/topics/project-setup.md`.
 

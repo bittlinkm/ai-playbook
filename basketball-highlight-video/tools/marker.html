@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Highlights markieren</title>
+<style>
+  :root { --bg:#16181c; --panel:#202329; --line:#33373f; --text:#e6e8eb; --muted:#9aa1ab; --accent:#4cc38a; --warn:#e5a33b; --sel:#2c3a33; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); display:grid; grid-template-columns:1fr 420px; height:100vh; }
+  main { display:flex; flex-direction:column; min-width:0; padding:12px; gap:8px; }
+  video { width:100%; flex:1; min-height:0; background:#000; border-radius:6px; }
+  aside { background:var(--panel); border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  button, select, input { font:inherit; color:var(--text); background:#2a2e35; border:1px solid var(--line); border-radius:4px; padding:4px 8px; }
+  button:hover { border-color:var(--accent); cursor:pointer; }
+  button.primary { background:var(--accent); color:#0b1a12; border-color:var(--accent); font-weight:600; }
+  #timeline { position:relative; height:28px; background:#24272d; border-radius:4px; cursor:pointer; }
+  #timeline .c { position:absolute; top:0; height:10px; background:var(--warn); opacity:.7; }
+  #timeline .k { position:absolute; bottom:0; height:14px; background:var(--accent); }
+  #timeline .head { position:absolute; top:0; bottom:0; width:2px; background:#fff; }
+  #timeline .in { position:absolute; top:0; bottom:0; width:2px; background:var(--accent); }
+  .tabs { display:flex; border-bottom:1px solid var(--line); }
+  .tabs button { flex:1; border:0; border-radius:0; background:none; padding:10px; color:var(--muted); }
+  .tabs button.on { color:var(--text); box-shadow:inset 0 -2px var(--accent); }
+  .list { overflow:auto; flex:1; }
+  .item { padding:8px 12px; border-bottom:1px solid var(--line); display:grid; gap:4px; }
+  .item.sel { background:var(--sel); }
+  .item.done { opacity:.5; }
+  .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .muted { color:var(--muted); font-size:12px; }
+  .tag { font-size:12px; padding:0 6px; border-radius:8px; background:#33373f; }
+  .tag.ja { background:#2f6b4c; } .tag.unklar { background:#6b5a2f; } .tag.nein { background:#5a2f2f; }
+  input.t { width:86px; }
+  input.note { flex:1; min-width:120px; }
+  kbd { font-size:11px; padding:0 4px; border:1px solid var(--line); border-radius:3px; }
+  #msg { color:var(--warn); }
+  footer { padding:10px 12px; border-top:1px solid var(--line); display:flex; gap:8px; flex-wrap:wrap; }
+  @media (max-width: 900px) { body { grid-template-columns:1fr; grid-template-rows:60vh 1fr; } aside { border-left:0; border-top:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <select id="videoSel"></select>
+    <span id="clock" class="muted"></span>
+    <span id="msg"></span>
+  </div>
+  <video id="v" controls preload="auto"></video>
+  <div id="timeline" title="Klick springt. Gelb = Kandidat, Grün = Clip"></div>
+  <div class="bar muted">
+    <span><kbd>Space</kbd> Play</span><span><kbd>←</kbd><kbd>→</kbd> ±2 s</span><span><kbd>J</kbd><kbd>L</kbd> ±10 s</span>
+    <span><kbd>I</kbd> Start <kbd>O</kbd> Ende → Clip</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Tempo</span>
+    <span><kbd>N</kbd> nächster Kandidat</span><span><kbd>Enter</kbd> Kandidat übernehmen</span><span><kbd>F</kbd> Fokus</span>
+  </div>
+</main>
+<aside>
+  <div class="tabs"><button id="tabC" class="on">Kandidaten</button><button id="tabK">Clips (<span id="nClips">0</span>)</button></div>
+  <div class="list" id="list"></div>
+  <footer>
+    <button class="primary" id="export">highlights.json speichern</button>
+    <label><button id="importBtn">Laden…</button><input type="file" id="importFile" accept=".json" hidden></label>
+    <span class="muted" id="sum"></span>
+  </footer>
+</aside>
+<script src="candidates.js"></script>
+<script>
+"use strict";
+const VIDEOS = window.VIDEOS || [];
+const CANDS = window.CANDIDATES || [];
+const FOCI = ["ganz", "links", "mitte", "rechts"];
+const KEY = "bhv-clips:" + location.pathname;
+const $ = (id) => document.getElementById(id);
+const v = $("v");
+let clips = JSON.parse(localStorage.getItem(KEY) || "[]");
+let current = VIDEOS[0] ? VIDEOS[0].video : null;
+let tab = "c", selCand = null, selClip = null, markIn = null, stopAt = null;
+
+const fmt = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60); return `${m}:${(s % 60).toFixed(1).padStart(4, "0")}`; };
+const parse = (t) => { const p = String(t).split(":").map(Number); return p.some(isNaN) ? NaN : p.reduce((a, b) => a * 60 + b, 0); };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const save = () => { clips.sort((a, b) => a.video.localeCompare(b.video) || a.start - b.start); localStorage.setItem(KEY, JSON.stringify(clips)); render(); };
+const msg = (t) => { $("msg").textContent = t; if (t) setTimeout(() => $("msg").textContent === t && ($("msg").textContent = ""), 3000); };
+const videoCands = () => CANDS.filter((c) => c.video === current);
+const isTaken = (c) => clips.some((k) => k.video === c.video && k.start < c.end && k.end > c.start);
+
+function load(name, at) {
+  const info = VIDEOS.find((x) => x.video === name);
+  if (!info) return;
+  if (current !== name || !v.src) { current = name; v.src = info.proxy; $("videoSel").value = name; markIn = null; }
+  if (at != null) { const go = () => { v.currentTime = at; }; v.readyState >= 1 ? go() : v.addEventListener("loadedmetadata", go, { once: true }); }
+  render();
+}
+function play(from, to) { stopAt = to ?? null; v.currentTime = from; v.play(); }
+function addClip(start, end, note = "") {
+  if (!(end > start)) { msg("Ende muss nach Start liegen"); return; }
+  const clip = { video: current, start: +start.toFixed(2), end: +end.toFixed(2), focus: "ganz", note };
+  clips.push(clip); selClip = clip; save(); msg(`Clip ${fmt(start)}–${fmt(end)} angelegt`);
+}
+function takeCand(c) {
+  if (!c) return;
+  if (isTaken(c)) { msg("Schon als Clip übernommen"); return; }
+  if (current !== c.video) load(c.video);
+  addClip(c.start, c.end, c.note || "");
+}
+
+function renderTimeline() {
+  const info = VIDEOS.find((x) => x.video === current); const d = (info && info.duration) || v.duration || 1;
+  const pct = (t) => (100 * t / d) + "%";
+  let html = videoCands().map((c) => `<div class="c" style="left:${pct(c.start)};width:${pct(c.end - c.start)}"></div>`).join("");
+  html += clips.filter((k) => k.video === current).map((k) => `<div class="k" style="left:${pct(k.start)};width:${pct(k.end - k.start)}"></div>`).join("");
+  if (markIn != null) html += `<div class="in" style="left:${pct(markIn)}"></div>`;
+  html += `<div class="head" style="left:${pct(v.currentTime || 0)}"></div>`;
+  $("timeline").innerHTML = html;
+}
+function render() {
+  $("nClips").textContent = clips.length;
+  $("sum").textContent = `${clips.length} Clips, ${fmt(clips.reduce((a, k) => a + k.end - k.start, 0))} min`;
+  $("tabC").classList.toggle("on", tab === "c"); $("tabK").classList.toggle("on", tab === "k");
+  const list = $("list");
+  if (tab === "c") {
+    const cs = videoCands();
+    list.innerHTML = cs.length ? cs.map((c) => `
+      <div class="item ${c === selCand ? "sel" : ""} ${isTaken(c) ? "done" : ""}" data-id="${esc(c.id)}">
+        <div class="row"><b>${fmt(c.start)}–${fmt(c.end)}</b><span class="tag ${esc(c.spieler)}">Spieler: ${esc(c.spieler)}</span><span class="muted">Lautstärke ${c.score}</span></div>
+        ${c.note ? `<div class="muted">${esc(c.note)}</div>` : ""}
+        <div class="row"><button data-act="play">▶ ansehen</button><button data-act="take">übernehmen</button></div>
+      </div>`).join("") : `<div class="item muted">Keine Kandidaten für dieses Video. Mit I/O selbst markieren.</div>`;
+  } else {
+    list.innerHTML = clips.length ? clips.map((k, i) => `
+      <div class="item ${k === selClip ? "sel" : ""}" data-i="${i}">
+        <div class="row"><b>#${i + 1}</b><span class="muted">${esc(k.video.replace(/^DJI_\d{8}/, ""))}</span><span class="muted">${fmt(k.end - k.start)}</span></div>
+        <div class="row">
+          <input class="t" data-f="start" value="${fmt(k.start)}"><button data-act="s-">−½</button><button data-act="s+">+½</button>
+          <input class="t" data-f="end" value="${fmt(k.end)}"><button data-act="e-">−½</button><button data-act="e+">+½</button>
+        </div>
+        <div class="row">
+          <select data-f="focus">${FOCI.map((f) => `<option ${f === k.focus ? "selected" : ""}>${f}</option>`).join("")}</select>
+          <input class="note" data-f="note" placeholder="Notiz" value="${esc(k.note)}">
+        </div>
+        <div class="row"><button data-act="play">▶ ansehen</button><button data-act="del">entfernen</button></div>
+      </div>`).join("") : `<div class="item muted">Noch keine Clips. Kandidat übernehmen oder mit I/O markieren.</div>`;
+  }
+  renderTimeline();
+}
+
+$("videoSel").innerHTML = VIDEOS.map((x) => `<option value="${esc(x.video)}">${esc(x.video)} (${fmt(x.duration)})</option>`).join("");
+$("videoSel").onchange = (e) => load(e.target.value, 0);
+$("tabC").onclick = () => { tab = "c"; render(); };
+$("tabK").onclick = () => { tab = "k"; render(); };
+v.onerror = () => msg("Proxy fehlt oder lässt sich nicht abspielen: " + (VIDEOS.find((x) => x.video === current) || {}).proxy);
+v.ontimeupdate = () => {
+  $("clock").textContent = `${fmt(v.currentTime)} · ${v.playbackRate}x` + (markIn != null ? ` · Start ${fmt(markIn)}` : "");
+  if (stopAt != null && v.currentTime >= stopAt) { v.pause(); stopAt = null; }
+  renderTimeline();
+};
+$("timeline").onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); v.currentTime = (e.clientX - r.left) / r.width * (v.duration || 0); };
+
+$("list").addEventListener("click", (e) => {
+  const act = e.target.dataset.act; const item = e.target.closest(".item"); if (!item) return;
+  if (item.dataset.id) {
+    const c = CANDS.find((x) => x.id === item.dataset.id); selCand = c;
+    if (act === "play") play(c.start, c.end); else if (act === "take") takeCand(c); else render();
+  } else if (item.dataset.i) {
+    const k = clips[+item.dataset.i]; selClip = k;
+    if (current !== k.video) load(k.video);
+    const step = { "s-": ["start", -0.5], "s+": ["start", 0.5], "e-": ["end", -0.5], "e+": ["end", 0.5] }[act];
+    if (act === "play") play(k.start, k.end);
+    else if (act === "del") { clips.splice(+item.dataset.i, 1); selClip = null; save(); }
+    else if (step) { const n = +(k[step[0]] + step[1]).toFixed(2); if (step[0] === "start" ? n < k.end : n > k.start) { k[step[0]] = Math.max(0, n); save(); v.currentTime = k[step[0]]; } }
+    else if (!e.target.matches("input, select")) render();
+  }
+});
+$("list").addEventListener("change", (e) => {
+  const f = e.target.dataset.f; const item = e.target.closest(".item"); if (!f || !item || !item.dataset.i) return;
+  const k = clips[+item.dataset.i];
+  if (f === "start" || f === "end") {
+    const t = parse(e.target.value);
+    const ok = !isNaN(t) && (f === "start" ? t < k.end : t > k.start);
+    if (ok) k[f] = t; else msg("Ungültige Zeit");
+  } else k[f] = e.target.value;
+  save();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.target instanceof Element && e.target.matches("input, select")) return;
+  const k = e.key.toLowerCase();
+  const seek = (d) => { v.currentTime = Math.max(0, v.currentTime + d); };
+  if (k === " ") { v.paused ? v.play() : v.pause(); }
+  else if (k === "arrowleft") seek(-2); else if (k === "arrowright") seek(2);
+  else if (k === "j") seek(-10); else if (k === "l") seek(10);
+  else if (k === "1" || k === "2" || k === "3") v.playbackRate = { 1: 1, 2: 2, 3: 4 }[k];
+  else if (k === "i") { markIn = v.currentTime; msg(`Start ${fmt(markIn)}, jetzt O für Ende`); renderTimeline(); }
+  else if (k === "o") { if (markIn == null) msg("Erst I für Start"); else { addClip(markIn, v.currentTime); markIn = null; } }
+  else if (k === "n") {
+    const cs = videoCands(); const next = cs.find((c) => c.start > (selCand ? selCand.start : v.currentTime - 0.01)) || cs[0];
+    if (next) { selCand = next; tab = "c"; play(next.start, next.end); render(); }
+  }
+  else if (k === "enter") takeCand(selCand);
+  else if (k === "f" && selClip) { selClip.focus = FOCI[(FOCI.indexOf(selClip.focus) + 1) % FOCI.length]; save(); msg("Fokus: " + selClip.focus); }
+  else return;
+  e.preventDefault();
+});
+
+$("export").onclick = () => {
+  const data = { clips: clips.map(({ video, start, end, focus, note }) => ({ video, start, end, focus, note })) };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  a.download = "highlights.json"; a.click(); URL.revokeObjectURL(a.href);
+};
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  try { clips = JSON.parse(await file.text()).clips.map((k) => ({ focus: "ganz", note: "", ...k })); save(); tab = "k"; render(); msg(`${clips.length} Clips geladen`); }
+  catch { msg("Datei ist kein highlights.json"); }
+};
+
+if (!VIDEOS.length) msg("candidates.js fehlt oder ist leer");
+else load(current, 0);
+</script>
+</body>
+</html>

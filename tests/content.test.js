@@ -17,7 +17,7 @@ const committed = execFileSync('git', ['ls-files', '-z', '--cached', '--others',
   .split('\0')
   .filter((f) => f && exists(f));
 // Each area has its own rules; a project loads only the areas it names.
-const AREAS = ['dev', 'marketing', 'social-media'];
+const AREAS = ['dev', 'marketing', 'social-media', 'basketball-highlight-video'];
 const ruleFiles = () => ['AGENTS.md', ...AREAS.map((a) => `${a}/AGENTS.md`).filter(exists), ...list('dev/process'), ...list('dev/topics')];
 
 const STEPS = ['01-refinement', '02-solution', '03-plan', '04-tests', '05-implement', '06-review'];
@@ -169,7 +169,7 @@ test('Codex is told to load the area of the project', () => {
 test('every mentioned path exists', (t) => {
   const missingClones = new Set();
   for (const f of ruleFiles()) {
-    for (const [, rel] of read(f).matchAll(/`(?:~\/\.playbook\/)?((?:dev|marketing|social-media|guidelines|tools|skills)\/[^`\s<]+)`/g)) {
+    for (const [, rel] of read(f).matchAll(/`(?:~\/\.playbook\/)?((?:dev|marketing|social-media|basketball-highlight-video|guidelines|tools|skills)\/[^`\s<]+)`/g)) {
       const clone = rel.match(/^guidelines\/[^/]+/);
       if (clone && !exists(clone[0])) missingClones.add(clone[0]);
       else assert.ok(exists(rel), `${f}: ${rel}`);

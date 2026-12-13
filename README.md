@@ -8,6 +8,7 @@ Agentenneutrale Arbeitsweise, aufgeteilt in Bereiche. Jeder Agent lädt die Rege
 | [`dev/`](dev/AGENTS.md) | Entwicklung: `process/` mit den 6 Schritten und Gates, `topics/` mit Regeln je Thema |
 | [`marketing/`](marketing/AGENTS.md) | Marketing, im Aufbau |
 | [`social-media/`](social-media/AGENTS.md) | Social Media, im Aufbau |
+| [`basketball-highlight-video/`](basketball-highlight-video/AGENTS.md) | Highlight-Video eines Spielers: Proxies, Kandidaten, Markier-Seite, Schnitt (`tools/`) |
 | `skills/` | Eigene Skills für die Entwicklung, für Claude Code [verknüpft](claude/README.md#skills) |
 | `tests/` | Prüft Verweise, Vollständigkeit und dass nichts aus den Guidelines kopiert ist |
 | [`claude/`](claude/README.md) | Hooks und Agents für Claude Code |
