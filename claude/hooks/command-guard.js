@@ -22,7 +22,8 @@ const isOption = (word) => word.startsWith('-') && word.length > 1;
 function currentBranch(cwd) {
   if (cwd === null) return null;
   try {
-    return execFileSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    // Started from here, so a git.exe in the project folder is never picked up.
+    return execFileSync('git', ['-C', cwd, 'symbolic-ref', '--quiet', '--short', 'HEAD'], { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {
     return null;
   }
