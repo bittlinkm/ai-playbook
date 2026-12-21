@@ -8,6 +8,7 @@ Ziel: eine kleine, eindeutige Story, gegen die man testen kann.
 
 ## Kurzregel
 
+- Anhand der 13 Layer in `dev/topics/release-check.md` die betroffenen Layer benennen. Nur relevante Anforderungen in die Akzeptanzkriterien aufnehmen.
 - Große Wünsche in Stories teilen, die in ein bis zwei Tagen machbar sind.
 - Jedes Akzeptanzkriterium als Given/When/Then, dazu Fehler- und Grenzfälle.
 - Festhalten: was nicht dazugehört, ob UI betroffen ist, ob es um Sicherheit geht.

@@ -10,6 +10,7 @@ Ziel: geprüfte Änderung, die ein Mensch freigibt.
 
 ## Kurzregel
 
+- Im PR betroffene Layer mit Beleg oder offenem Punkt ausweisen. Vor dem Livegang alle 13 Layer nach `dev/topics/release-check.md` einordnen.
 - Gegen Kriterien, Plan und Sicherheitsvorgaben prüfen. Befunde mit Datei und Zeile, nach Schwere.
 - Befunde beheben, ohne gesperrte Tests zu ändern.
 - Eine Story je PR. In die Beschreibung: Story, Ansatz, Zuordnung von Kriterium zu Test, Offenes.

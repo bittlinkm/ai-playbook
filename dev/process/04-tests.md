@@ -8,6 +8,7 @@ Ziel: die Story als rote Tests, vom Menschen geprüft.
 
 ## Kurzregel
 
+- Je betroffenem Layer relevante Fehler-, Sicherheits- und Lastfälle vorab festlegen. Für Betriebsprüfungen Prüfschritte und Sollwerte dokumentieren.
 - Je Kriterium mindestens ein Test, dazu Grenzfälle. Ein Test prüft ein Verhalten.
 - Verhalten prüfen, keine Regex auf Quelltext, wo eine testbare Funktion möglich ist.
 - Tests ausführen und zeigen, dass sie aus dem richtigen Grund scheitern.

@@ -53,3 +53,29 @@ test('is linked where it is needed', () => {
   for (const file of ['dev/topics/deployment.md', 'dev/process/04-tests.md', 'dev/topics/security.md']) assert.ok(read(file).includes(`\`${CHECKLIST}\``), file);
   assert.match(flat('dev/topics/deployment.md'), /Vor dem Merge nach `main`[^.]*release-check\.md/);
 });
+
+test('all production layers have a check and an expected result', () => {
+  const layers = rows('13 Layer');
+  const names = ['Frontend', 'APIs', 'Datenbank', 'Auth', 'Hosting', 'Cloud', 'CI/CD', 'Security', 'Rate Limiting', 'Caching', 'Load Balancing', 'Error Tracking', 'Availability'];
+  assert.equal(layers.length, names.length);
+  layers.forEach(([number, name, check, expected], index) => {
+    assert.equal(Number(number), index + 1);
+    assert.ok(name.startsWith(names[index]), name);
+    assert.ok(check && expected, name);
+  });
+});
+
+test('story steps address layers and the topic index points to operational rules', () => {
+  for (const step of ['01-refinement', '02-solution', '03-plan', '04-tests', '05-implement', '06-review']) {
+    assert.match(read('dev/process/' + step + '.md'), /Layer/, step);
+  }
+  for (const [topic, terms] of Object.entries({
+    database: ['Migration', 'Restore', 'RPO', 'RTO'],
+    operations: ['Correlation ID', 'Alarm', 'Health Check'],
+    performance: ['Rate Limiting', 'Cache-Control', 'Lasttest'],
+  })) {
+    const file = 'dev/topics/' + topic + '.md';
+    assert.ok(read('dev/AGENTS.md').includes(file), file);
+    for (const term of terms) assert.ok(read(file).includes(term), term);
+  }
+});

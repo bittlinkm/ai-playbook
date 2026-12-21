@@ -8,6 +8,7 @@ Ziel: ein Plan, nach dem jemand ohne Vorwissen arbeiten könnte.
 
 ## Kurzregel
 
+- Für betroffene Layer Maßnahmen, Prüfungen und erwartete Ergebnisse einplanen.
 - Dateien, Schnittstellen und Datenmodelle nennen, die sich ändern.
 - Matrix: jedes Akzeptanzkriterium und der Test, der es prüft.
 - Kleine Schritte in sinnvoller Reihenfolge, Sicherheitsaspekte, bewusst Weggelassenes.

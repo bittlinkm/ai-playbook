@@ -48,6 +48,9 @@ Vor der Arbeit am Thema die Datei lesen:
 | Livegang, Merge nach `main`: Checkliste | `dev/topics/release-check.md` |
 | Fertig melden, Definition of Done | `dev/topics/done.md` |
 | Eingaben, Anmeldung, Daten, Secrets, Logging | `dev/topics/security.md` |
+| Datenbank, Storage, Migrationen, Backups, Restore | `dev/topics/database.md` |
+| Monitoring, Logs, Alarmierung, Verfügbarkeit | `dev/topics/operations.md` |
+| Rate Limiting, Caching, CDN, Last und Skalierung | `dev/topics/performance.md` |
 
 Gibt es zu einem Thema keine Datei, gelten die globalen Regeln des Agents.
 
