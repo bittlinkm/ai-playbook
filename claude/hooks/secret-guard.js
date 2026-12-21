@@ -19,13 +19,15 @@ const PATTERN_FIRST = new Set('grep egrep fgrep rg select-string sls sed awk gaw
 // In Bash a backslash is no path separator.
 function isSecret(file, backslash = true) {
   // A glob counts as the names it obviously covers: .env* as .env, *.key as x.key.
-  const name = file
-    .split(backslash ? /[\\/]/ : '/')
-    .pop()
+  const parts = file.split(backslash ? /[\\/]/ : '/');
+  const last = parts.pop();
+  const name = last
     .toLowerCase()
     .replace(/^\*(?=\.)/, 'x')
     .replace(/\*/g, '')
     .replace(/\.$/, '');
+  // "credentials" is a common name, so only the one of the AWS tools counts.
+  if ((parts.pop() || '').toLowerCase() === '.aws' && (last.includes('*') ? 'credentials'.startsWith(name) : name === 'credentials')) return true;
   return !EXAMPLE.test(name) && SECRET.some((pattern) => pattern.test(name));
 }
 
