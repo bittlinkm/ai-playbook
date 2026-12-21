@@ -52,7 +52,10 @@ function readsSecret(text, powershell) {
     const files = args.filter((arg, i) => !arg.startsWith('-') && arg !== '<' && arg !== '>' && args[i - 1] !== '>');
     const searches = PATTERN_FIRST.has(name);
     const patternGiven = args.some((arg) => givesPattern(name, arg));
-    const candidates = files.slice(searches && !patternGiven ? 1 : 0);
+    // Select-String -Path names the file, so the first other argument is the pattern.
+    const named = args.filter((arg, i) => /^-(literal)?path$/i.test(args[i - 1]));
+    const unnamed = files.filter((file) => !named.includes(file));
+    const candidates = [...named, ...unnamed.slice(searches && !patternGiven ? 1 : 0)];
     if (candidates.some((file) => isSecret(file) && !(searches && shell === 'bash' && looksLikePattern(file)))) return true;
   }
   // [IO.File]::ReadAllText(".env") is an expression, not a command with arguments.

@@ -23,3 +23,6 @@ check('allows patterns with a slash behind the backslash', 0, [String.raw`sed -e
 check('blocks a search whose pattern is written into an option', 2, ['grep -E -eKEY .env', 'grep -eKEY .env', 'grep -rneKEY .env', 'grep --regexp=KEY .env', 'rg -FeKEY .env', 'sed -E --expression=p .env', 'sed -ne p .env', 'sed -nep .env', 'awk -fprint.awk .env', 'gawk --file=print.awk .env', 'jq --from-file keys.jq .credentials.json', 'jq -rf keys.jq .credentials.json']);
 check('allows a pattern after options that take none', 0, ['grep -rnE "server.key" notes.md', 'grep -lF "server.key" notes.md', 'grep --extended-regexp "server.key" notes.md', 'rg --files-with-matches "server.key" docs', 'grep --include="*.ts" -rn "server.key" src', 'grep -c "server.key" notes.md']);
 check('allows a PowerShell pattern after a switch', 0, ['Select-String -SimpleMatch "server.key" notes.md', 'Select-String -CaseSensitive "server.key" notes.md'], 'PowerShell');
+
+check('blocks a PowerShell search that names the file first', 2, ['Select-String -Path .env KEY', 'Select-String -Path .env -Pattern KEY', String.raw`sls -LiteralPath C:\x\.env KEY`], 'PowerShell');
+check('allows a PowerShell search for a name that looks secret', 0, ['Select-String "server.key" -Path notes.md', 'Select-String -Path notes.md "server.key"'], 'PowerShell');
