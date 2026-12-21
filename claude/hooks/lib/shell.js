@@ -117,7 +117,7 @@ function simplify(words) {
   return rest;
 }
 
-// List of { name, args } in order of appearance, including substitutions and "bash -c" strings.
+// List of { name, args } in order of appearance, including substitutions, "bash -c" and "cmd /c" strings.
 function parse(text, powershell = false, depth = 0) {
   if (depth > MAX_DEPTH) return [];
   const { commands, nested } = tokenize(stripHereDocs(text, powershell), powershell);
@@ -131,6 +131,9 @@ function parse(text, powershell = false, depth = 0) {
     if (script !== undefined && (name === 'eval' || args.some((a) => /^-(c|lc|command)$/i.test(a)))) {
       result.push(...parse(script, name === 'powershell' || name === 'pwsh', depth + 1));
     }
+    // Git Bash needs "cmd //c". Backslashes are no escapes in cmd, as in PowerShell.
+    const run = name === 'cmd' ? args.findIndex((a) => /^\/\/?[ck]$/i.test(a)) : -1;
+    if (run !== -1) result.push(...parse(args.slice(run + 1).join(' '), true, depth + 1));
   }
   for (const inner of nested) result.push(...parse(inner, powershell, depth + 1));
   return result;

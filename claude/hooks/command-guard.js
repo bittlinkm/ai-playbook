@@ -1,10 +1,12 @@
 'use strict';
 // PreToolUse hook for Bash and PowerShell: asks before force pushes, deleting remote branches,
-// pushes to main or dev, merging pull requests, deployments and lifting the test lock. Catches mistakes, not intent.
+// pushes to main or dev, merging pull requests, deployments, lifting the test lock, deleting folders and
+// throwing away work or docker data. Catches mistakes, not intent.
 
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { checkDelete, checkDocker, checkGitLoss } = require('./lib/deletions.js');
 const { parse } = require('./lib/shell.js');
 
 // Codex knows no "ask", only "deny", and on Windows runs PowerShell under the tool name Bash.
@@ -68,7 +70,7 @@ function checkGit(args, cwd) {
     if (args[i] === '-C') folder = resolveFolder(folder, args[i + 1]);
     i += GIT_VALUE_OPTIONS.has(args[i]) ? 2 : 1;
   }
-  return args[i] === 'push' ? checkPush(args.slice(i + 1), folder) : null;
+  return args[i] === 'push' ? checkPush(args.slice(i + 1), folder) : checkGitLoss(args[i], args.slice(i + 1));
 }
 
 function checkGh(args) {
@@ -106,7 +108,8 @@ function reasonToAsk(text, powershell, start) {
   let cwd = start;
   for (const { name, args } of parse(text, powershell)) {
     if (['cd', 'pushd', 'set-location', 'sl', 'chdir'].includes(name)) cwd = resolveFolder(cwd, args.find((a) => !isOption(a)));
-    const reason = name === 'git' ? checkGit(args, cwd) : name === 'gh' ? checkGh(args) : checkDeploy(name, args) || checkUnlock(name, args);
+    const other = () => checkDeploy(name, args) || checkUnlock(name, args) || checkDelete(name, args, cwd, powershell) || checkDocker(name, args);
+    const reason = name === 'git' ? checkGit(args, cwd) : name === 'gh' ? checkGh(args) : other();
     if (reason) return reason;
   }
   return null;
