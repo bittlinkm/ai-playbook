@@ -3,10 +3,9 @@
 // pushes to main or dev, merging pull requests, deployments, lifting the test lock, deleting folders and
 // throwing away work or docker data. Catches mistakes, not intent.
 
-const os = require('node:os');
-const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { checkDelete, checkDocker, checkGitLoss } = require('./lib/deletions.js');
+const { checkDelete, checkDocker, checkGitLoss, tempVariables } = require('./lib/deletions.js');
+const { resolveFolder, withFolders } = require('./lib/folders.js');
 const { parse } = require('./lib/shell.js');
 
 // Codex knows no "ask", only "deny", and on Windows runs PowerShell under the tool name Bash.
@@ -18,15 +17,6 @@ const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--na
 const PUSH_VALUE_OPTIONS = new Set(['-o', '--push-option', '--receive-pack', '--exec', '--repo']);
 
 const isOption = (word) => word.startsWith('-') && word.length > 1;
-
-// Folder after "cd target", or null when it cannot be known.
-function resolveFolder(cwd, target) {
-  if (target === undefined) return os.homedir();
-  if (/[$`*?]/.test(target) || target === '-') return null;
-  const native = target.replace(/^~(?=$|[\\/])/, () => os.homedir()).replace(/^\/([a-zA-Z])(?=\/|$)/, (_, drive) => (process.platform === 'win32' ? `${drive}:` : `/${drive}`));
-  if (path.isAbsolute(native)) return native;
-  return cwd === null ? null : path.resolve(cwd, native);
-}
 
 function currentBranch(cwd) {
   if (cwd === null) return null;
@@ -105,10 +95,9 @@ function checkUnlock(name, args) {
 
 // First reason to ask the human, or null.
 function reasonToAsk(text, powershell, start) {
-  let cwd = start;
-  for (const { name, args } of parse(text, powershell)) {
-    if (['cd', 'pushd', 'set-location', 'sl', 'chdir'].includes(name)) cwd = resolveFolder(cwd, args.find((a) => !isOption(a)));
-    const other = () => checkDeploy(name, args) || checkUnlock(name, args) || checkDelete(name, args, cwd, powershell) || checkDocker(name, args);
+  for (const { name, args, shell, cwd } of withFolders(parse(text, powershell), start)) {
+    const deletion = () => checkDelete(name, args, cwd, shell === 'powershell', tempVariables(shell, text));
+    const other = () => checkDeploy(name, args) || checkUnlock(name, args) || deletion() || checkDocker(name, args);
     const reason = name === 'git' ? checkGit(args, cwd) : name === 'gh' ? checkGh(args) : other();
     if (reason) return reason;
   }

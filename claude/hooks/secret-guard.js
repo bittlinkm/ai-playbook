@@ -3,6 +3,7 @@
 // In Codex (--codex) it also blocks apply_patch on such files.
 // Catches mistakes, not intent: scripts and programs can still read such files.
 
+const { withFolders } = require('./lib/folders.js');
 const { parse } = require('./lib/shell.js');
 
 // Codex runs PowerShell under the tool name Bash on Windows.
@@ -16,18 +17,28 @@ const READERS = new Set(
 // Their first plain argument is a pattern or program, not a file.
 const PATTERN_FIRST = new Set('grep egrep fgrep rg select-string sls sed awk gawk jq'.split(' '));
 
+// Name of the folder a file is in, after resolving ".", ".." and a relative path.
+function folderName(file, separator, cwd) {
+  const parts = [];
+  for (const part of [...(cwd || '').split(/[\\/]/), ...file.split(separator)]) {
+    if (part === '..') parts.pop();
+    else if (part && part !== '.') parts.push(part);
+  }
+  return (parts[parts.length - 2] || '').toLowerCase();
+}
+
 // In Bash a backslash is no path separator.
-function isSecret(file, backslash = true) {
+function isSecret(file, backslash = true, cwd = null) {
   // A glob counts as the names it obviously covers: .env* as .env, *.key as x.key.
-  const parts = file.split(backslash ? /[\\/]/ : '/');
-  const last = parts.pop();
+  const separator = backslash ? /[\\/]/ : '/';
+  const last = file.split(separator).pop();
   const name = last
     .toLowerCase()
     .replace(/^\*(?=\.)/, 'x')
     .replace(/\*/g, '')
     .replace(/\.$/, '');
   // "credentials" is a common name, so only the one of the AWS tools counts.
-  if ((parts.pop() || '').toLowerCase() === '.aws' && (last.includes('*') ? 'credentials'.startsWith(name) : name === 'credentials')) return true;
+  if (folderName(file, separator, cwd) === '.aws' && (last.includes('*') ? 'credentials'.startsWith(name) : name === 'credentials')) return true;
   return !EXAMPLE.test(name) && SECRET.some((pattern) => pattern.test(name));
 }
 
@@ -37,9 +48,9 @@ function alternatives(glob) {
   return brace ? brace[2].split(',').flatMap((part) => alternatives(brace[1] + part + brace[3])) : [glob];
 }
 
-function readsSecret(text, powershell) {
-  const secret = (word) => isSecret(word, powershell);
-  for (const { name, args } of parse(text, powershell)) {
+function readsSecret(text, powershell, start) {
+  for (const { name, args, shell, cwd } of withFolders(parse(text, powershell), start)) {
+    const secret = (word) => isSecret(word, shell !== 'bash', cwd);
     if (args.some((arg, i) => args[i - 1] === '<' && secret(arg))) return true;
     if (!READERS.has(name)) continue;
     const files = args.filter((arg, i) => !arg.startsWith('-') && arg !== '<' && arg !== '>' && args[i - 1] !== '>');
@@ -47,7 +58,7 @@ function readsSecret(text, powershell) {
     if (files.slice(PATTERN_FIRST.has(name) && !patternGiven ? 1 : 0).some(secret)) return true;
   }
   // [IO.File]::ReadAllText(".env") is an expression, not a command with arguments.
-  return powershell && /::(ReadAll|ReadLines|OpenRead|OpenText)/i.test(text) && (text.match(/["'][^"']+["']/g) || []).some((quoted) => secret(quoted.slice(1, -1)));
+  return powershell && /::(ReadAll|ReadLines|OpenRead|OpenText)/i.test(text) && (text.match(/["'][^"']+["']/g) || []).some((quoted) => isSecret(quoted.slice(1, -1), true, start));
 }
 
 function block() {
@@ -68,20 +79,21 @@ function patchedFiles(patch) {
   return [...patch.matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to): ([^\r\n]+)/gm)].map((m) => m[1].trim());
 }
 
-function main({ hook_event_name: event, tool_name: tool, tool_input: input }) {
+function main({ hook_event_name: event, tool_name: tool, tool_input: input, cwd = null }) {
   if (event !== 'PreToolUse' || !input) return;
   if (tool === 'Bash' || tool === 'PowerShell') {
     const powershell = tool === 'PowerShell' || (CODEX && process.platform === 'win32');
-    if (typeof input.command === 'string' && readsSecret(input.command, powershell)) block();
+    if (typeof input.command === 'string' && readsSecret(input.command, powershell, cwd)) block();
     return;
   }
   if (tool === 'apply_patch') {
     if (typeof input.command === 'string' && patchedFiles(input.command).some((file) => isSecret(file))) block();
     return;
   }
-  if (tool === 'Grep' && typeof input.glob === 'string' && alternatives(input.glob).some((glob) => isSecret(glob))) return block();
+  const inSearch = (glob) => isSecret(typeof input.path === 'string' ? `${input.path}/${glob}` : glob, true, cwd);
+  if (tool === 'Grep' && typeof input.glob === 'string' && alternatives(input.glob).some(inSearch)) return block();
   const file = input.file_path || input.notebook_path || (tool === 'Grep' ? input.path : undefined);
-  if (typeof file !== 'string' || !isSecret(file)) return;
+  if (typeof file !== 'string' || !isSecret(file, true, cwd)) return;
   if (['Read', 'Edit', 'MultiEdit', 'NotebookEdit', 'Grep'].includes(tool)) block();
   if (tool === 'Write') ask();
 }
