@@ -19,3 +19,7 @@ check('still blocks a search with capital options', 2, ['grep -E KEY .env', 'gre
 check('blocks other marked paths', 2, [String.raw`grep KEY '\\server\share\.env'`, String.raw`grep KEY "$USERPROFILE\.env"`, String.raw`grep KEY < "app\.env"`]);
 check('keeps blocking relative paths in PowerShell', 2, [String.raw`Select-String KEY app\.env`, String.raw`Select-String -Pattern KEY -Path app\.env`, String.raw`sls KEY .\app\.env`], 'PowerShell');
 check('allows patterns with a slash behind the backslash', 0, [String.raw`sed -e "s/process\.env/x/" -e "s/a/b/" src/app.ts`, String.raw`rg "(process|meta)\.env" -g "*.ts"`]);
+
+check('blocks a search whose pattern is written into an option', 2, ['grep -E -eKEY .env', 'grep -eKEY .env', 'grep -rneKEY .env', 'grep --regexp=KEY .env', 'rg -FeKEY .env', 'sed -E --expression=p .env', 'sed -ne p .env', 'sed -nep .env', 'awk -fprint.awk .env', 'gawk --file=print.awk .env', 'jq --from-file keys.jq .credentials.json', 'jq -rf keys.jq .credentials.json']);
+check('allows a pattern after options that take none', 0, ['grep -rnE "server.key" notes.md', 'grep -lF "server.key" notes.md', 'grep --extended-regexp "server.key" notes.md', 'rg --files-with-matches "server.key" docs', 'grep --include="*.ts" -rn "server.key" src', 'grep -c "server.key" notes.md']);
+check('allows a PowerShell pattern after a switch', 0, ['Select-String -SimpleMatch "server.key" notes.md', 'Select-String -CaseSensitive "server.key" notes.md'], 'PowerShell');

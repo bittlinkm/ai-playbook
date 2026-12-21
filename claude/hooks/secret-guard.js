@@ -39,14 +39,19 @@ function looksLikePattern(word) {
   return /\\\.[^\\/]*$/.test(word) && !/^([a-z]:|\.{1,2}\\|~|\$|\\\\)/i.test(word);
 }
 
+// True for an option that brings the pattern or program: -e KEY, -eKEY, -rne KEY, --regexp=KEY. Case matters: grep -E and -F take no value.
+function givesPattern(name, option) {
+  if (name === 'select-string' || name === 'sls') return /^-pattern\b/i.test(option);
+  return /^-[A-Za-z]*[ef]/.test(option) || /^--(regexp|expression|file|from-file)\b/.test(option);
+}
+
 function readsSecret(text, powershell) {
   for (const { name, args, shell } of parse(text, powershell)) {
     if (args.some((arg, i) => args[i - 1] === '<' && isSecret(arg))) return true;
     if (!READERS.has(name)) continue;
     const files = args.filter((arg, i) => !arg.startsWith('-') && arg !== '<' && arg !== '>' && args[i - 1] !== '>');
     const searches = PATTERN_FIRST.has(name);
-    // Case matters: grep -E and -F take no value.
-    const patternGiven = args.some((arg) => /^(-e|-f|--regexp|--file)\b/.test(arg) || /^-pattern\b/i.test(arg));
+    const patternGiven = args.some((arg) => givesPattern(name, arg));
     const candidates = files.slice(searches && !patternGiven ? 1 : 0);
     if (candidates.some((file) => isSecret(file) && !(searches && shell === 'bash' && looksLikePattern(file)))) return true;
   }
