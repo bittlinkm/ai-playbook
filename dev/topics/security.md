@@ -28,4 +28,6 @@ Vorgaben zum Ablauf eines Projekts: `guidelines/shared-wiki/SDLC-%2D-Software-De
 
 ## Hilfen
 
+Zehn typische Angriffe zum Nachstellen: `dev/topics/release-check.md`.
+
 Falls vorhanden: `security-review` für Änderungen, `security-audit-cloudflare` für ganze Projekte.
