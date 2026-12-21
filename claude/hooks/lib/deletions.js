@@ -36,19 +36,19 @@ function tempFolders() {
 }
 
 // True when the command line itself seems to give the variable a new value.
-function isReassigned(name, text) {
+function isReassigned(name, shell, text) {
   return (
     // TMP=x, export TMP, read TMP, for TMP in, "TEMP" as an argument; not $TMP, ${TMP}, %TMP%, env:TMP or a part of a path
-    new RegExp(`(?<![$\\w{%:/\\\\.-])${name}(?![\\w%])`).test(text) ||
+    new RegExp(`(?<![$\\w{%:/\\\\.-])${name}(?![\\w%])`, shell === 'bash' ? '' : 'i').test(text) ||
     new RegExp(`\\bset\\s+"?${name}=`, 'i').test(text) ||
-    new RegExp(`(?<!\\$|\\$\\{)\\benv:${name}\\b`, 'i').test(text) ||
+    new RegExp(`(?<!\\$|\\$\\{)\\benv:[\\\\/]*${name}\\b`, 'i').test(text) ||
     new RegExp(`\\$\\{?env:${name}\\}?\\s*[-+*?]*=`, 'i').test(text)
   );
 }
 
 // Matches a variable at the start of a path that holds the temp folder in this shell.
 function tempVariables(shell, text) {
-  const names = TEMP_NAMES.filter((name) => !isReassigned(name, text)).join('|');
+  const names = TEMP_NAMES.filter((name) => !isReassigned(name, shell, text)).join('|');
   if (!names) return null;
   if (shell === 'cmd') return new RegExp(`^%(${names})%(?=/|$)`, 'i');
   if (shell === 'powershell') return new RegExp(`^(\\$env:(${names})|\\$\\{env:(${names})\\})(?=/|$)`, 'i');

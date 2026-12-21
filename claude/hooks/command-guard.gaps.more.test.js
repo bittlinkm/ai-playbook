@@ -61,6 +61,24 @@ test('sees when a temp variable gets a new value', () => {
   for (const text of ['Set-Item env:TEMP src; Remove-Item "$env:TEMP\\x" -Recurse', '${env:TEMP} = "src"; Remove-Item "$env:TEMP\\x" -Recurse', '$env:temp += "\\.."; Remove-Item "$env:TEMP\\x" -Recurse', '[Environment]::SetEnvironmentVariable("TEMP", "src"); Remove-Item "$env:TEMP\\x" -Recurse']) asks(text, PS);
 });
 
+test('sees a new value in any PowerShell or cmd spelling', () => {
+  for (const text of ['Set-Item Env:\\TEMP src; Remove-Item "$env:TEMP\\x" -Recurse', 'Set-Content Env:/temp src; Remove-Item "$env:TEMP\\x" -Recurse', '[Environment]::SetEnvironmentVariable("temp", "src"); Remove-Item "$env:TEMP\\x" -Recurse']) asks(text, PS);
+  asks('cmd /c "set /p temp=& rd /s /q %TEMP%\\x"');
+});
+
+test('reads the folder after cd /d in cmd', () => {
+  const work = path.join(os.tmpdir(), 'work');
+  assert.equal(folder(`cmd /c "cd /d ${PROJECT} && dir"`), PROJECT);
+  assert.equal(folder(`cmd /c "chdir /D ${PROJECT} && dir"`), PROJECT);
+  silent(`cmd /c "cd /d ${work} && rd /s /q src"`);
+  asks(`cd /tmp/work && cmd /c "cd /d ${PROJECT} && rd /s /q src"`);
+});
+
+test('a cmd variable makes the folder unknown', () => {
+  assert.equal(folder('cmd /c "cd %APP% && dir"'), null);
+  asks('cd /tmp/work && cmd /c "cd %APP%\\x && rd /s /q src"');
+});
+
 test('another variable or a path does not count as a new value', () => {
   for (const text of ['MY_TMP=src; rm -rf "$TMP/x"', 'TMPDIR=src; rm -rf "$TMP/x"', 'ls /c/TMP; rm -rf "$TMP/x"', 'echo "$TMP"; rm -rf "$TMP/x"']) silent(text);
   silent('if ($env:TEMP -eq "x") { ls }; Remove-Item "$env:TEMP\\x" -Recurse', PS);

@@ -13,7 +13,7 @@ const HOME = /^(~|\$HOME|\$\{HOME\}|\$env:USERPROFILE)(?=$|[\\/])/i;
 function resolveFolder(cwd, target) {
   if (target === undefined) return os.homedir();
   const known = target.replace(HOME, () => os.homedir());
-  if (/[$`*?]/.test(known) || known === '-') return null;
+  if (/[$`*?%]/.test(known) || known === '-') return null;
   const native = known.replace(/^\/([a-zA-Z])(?=\/|$)/, (_, drive) => (process.platform === 'win32' ? `${drive}:` : `/${drive}`));
   if (path.isAbsolute(native)) return native;
   return cwd === null ? null : path.resolve(cwd, native);
@@ -30,7 +30,9 @@ function withFolders(commands, start) {
   return commands.map((command) => {
     const state = stateOf(command.scope);
     const { cwd } = state;
-    const target = command.args.find((a) => !(a.startsWith('-') && a.length > 1));
+    // "cd /d" also changes the drive in cmd.
+    const isSwitch = (a) => (a.startsWith('-') && a.length > 1) || (command.shell === 'cmd' && /^\/d$/i.test(a));
+    const target = command.args.find((a) => !isSwitch(a));
     if (CHANGE.has(command.name)) state.cwd = resolveFolder(cwd, target);
     if (PUSH.has(command.name)) {
       state.stack.push(cwd);
