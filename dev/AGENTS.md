@@ -45,6 +45,7 @@ Vor der Arbeit am Thema die Datei lesen:
 | Stack, Framework, Konventionen | `dev/topics/stack.md` |
 | Oberfläche, Design, Diagramme | `dev/topics/design.md` |
 | Deployment, CMS | `dev/topics/deployment.md` |
+| Livegang, Merge nach `main`: Checkliste | `dev/topics/release-check.md` |
 | Fertig melden, Definition of Done | `dev/topics/done.md` |
 | Eingaben, Anmeldung, Daten, Secrets, Logging | `dev/topics/security.md` |
 

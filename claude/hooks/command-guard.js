@@ -1,12 +1,13 @@
 'use strict';
 // PreToolUse hook for Bash and PowerShell: asks before force pushes, deleting remote branches,
-// pushes to main or dev, merging pull requests, deployments, lifting the test lock, deleting folders and
-// throwing away work or docker data. Catches mistakes, not intent.
+// pushes to main or dev, merging pull requests, deployments, lifting the test lock, deleting folders,
+// throwing away work or docker data and adding files with secrets to a repo. Catches mistakes, not intent.
 
 const { execFileSync } = require('node:child_process');
 const { checkDelete, checkDocker, checkGitLoss, tempVariables } = require('./lib/deletions.js');
 const { resolveFolder, withFolders } = require('./lib/folders.js');
 const { parse } = require('./lib/shell.js');
+const { checkAdd } = require('./lib/staging.js');
 
 // Codex knows no "ask", only "deny", and on Windows runs PowerShell under the tool name Bash.
 const CODEX = process.argv.includes('--codex');
@@ -60,7 +61,10 @@ function checkGit(args, cwd) {
     if (args[i] === '-C') folder = resolveFolder(folder, args[i + 1]);
     i += GIT_VALUE_OPTIONS.has(args[i]) ? 2 : 1;
   }
-  return args[i] === 'push' ? checkPush(args.slice(i + 1), folder) : checkGitLoss(args[i], args.slice(i + 1));
+  const rest = args.slice(i + 1);
+  if (args[i] === 'push') return checkPush(rest, folder);
+  if (args[i] === 'add' || args[i] === 'stage') return checkAdd(rest, folder);
+  return checkGitLoss(args[i], rest);
 }
 
 function checkGh(args) {
