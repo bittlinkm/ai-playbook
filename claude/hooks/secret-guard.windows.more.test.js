@@ -26,3 +26,6 @@ check('allows a PowerShell pattern after a switch', 0, ['Select-String -SimpleMa
 
 check('blocks a PowerShell search that names the file first', 2, ['Select-String -Path .env KEY', 'Select-String -Path .env -Pattern KEY', String.raw`sls -LiteralPath C:\x\.env KEY`], 'PowerShell');
 check('allows a PowerShell search for a name that looks secret', 0, ['Select-String "server.key" -Path notes.md', 'Select-String -Path notes.md "server.key"'], 'PowerShell');
+
+check('blocks a secret file in a PowerShell list', 2, ['Select-String -Path notes.md, .env KEY', 'Select-String -Path .env, notes.md KEY', 'Select-String -Path notes.md,.env KEY', 'Select-String -Path a.md , .env KEY', 'Select-String KEY a.md, .env', 'Get-Content .env, notes.md', 'gc notes.md,.env'], 'PowerShell');
+check('allows a PowerShell list of other files', 0, ['Select-String -Path a.md, b.md "server.key"', 'Select-String -Path a.md,b.md "server.key"', 'Get-Content a.md, .env.example'], 'PowerShell');

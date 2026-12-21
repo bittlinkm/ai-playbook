@@ -45,6 +45,16 @@ function givesPattern(name, option) {
   return /^-[A-Za-z]*[ef]/.test(option) || /^--(regexp|expression|file|from-file)\b/.test(option);
 }
 
+// Files after -Path or -LiteralPath, including a PowerShell list such as "-Path a.md, b.md".
+function namedFiles(args) {
+  let inPath = false;
+  return args.filter((arg, i) => {
+    const previous = args[i - 1] || '';
+    inPath = /^-(literal)?path$/i.test(previous) || (inPath && (previous.endsWith(',') || arg.startsWith(',')));
+    return inPath;
+  });
+}
+
 function readsSecret(text, powershell) {
   for (const { name, args, shell } of parse(text, powershell)) {
     if (args.some((arg, i) => args[i - 1] === '<' && isSecret(arg))) return true;
@@ -52,10 +62,10 @@ function readsSecret(text, powershell) {
     const files = args.filter((arg, i) => !arg.startsWith('-') && arg !== '<' && arg !== '>' && args[i - 1] !== '>');
     const searches = PATTERN_FIRST.has(name);
     const patternGiven = args.some((arg) => givesPattern(name, arg));
-    // Select-String -Path names the file, so the first other argument is the pattern.
-    const named = args.filter((arg, i) => /^-(literal)?path$/i.test(args[i - 1]));
+    // Select-String -Path names the files, so the first other argument is the pattern.
+    const named = namedFiles(args);
     const unnamed = files.filter((file) => !named.includes(file));
-    const candidates = [...named, ...unnamed.slice(searches && !patternGiven ? 1 : 0)];
+    const candidates = [...named, ...unnamed.slice(searches && !patternGiven ? 1 : 0)].flatMap((file) => (shell === 'powershell' ? file.split(',') : [file]));
     if (candidates.some((file) => isSecret(file) && !(searches && shell === 'bash' && looksLikePattern(file)))) return true;
   }
   // [IO.File]::ReadAllText(".env") is an expression, not a command with arguments.
