@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const always = () => {
-  const text = fs.readFileSync(path.join(__dirname, '..', 'AGENTS.md'), 'utf8').replace(/\r\n/g, '\n');
+  const text = fs.readFileSync(path.join(__dirname, '..', 'dev', 'AGENTS.md'), 'utf8').replace(/\r\n/g, '\n');
   return text.split('## Immer\n')[1].split('\n## ')[0].replace(/\s+/g, ' ');
 };
 

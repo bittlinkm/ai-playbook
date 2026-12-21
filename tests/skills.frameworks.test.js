@@ -44,8 +44,8 @@ for (const [name, references] of Object.entries(SKILLS)) {
     assert.ok(found > 0);
   });
 
-  test(`topics/stack.md names the path of ${name}`, () => {
-    assert.ok(read('topics/stack.md').includes(`\`skills/${name}/SKILL.md\``));
+  test(`dev/topics/stack.md names the path of ${name}`, () => {
+    assert.ok(read('dev/topics/stack.md').includes(`\`skills/${name}/SKILL.md\``));
   });
 }
 

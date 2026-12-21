@@ -1,11 +1,13 @@
 'use strict';
 // PreToolUse hook for Bash and PowerShell: asks before force pushes, deleting remote branches,
-// pushes to main or dev, merging pull requests, deployments and lifting the test lock. Catches mistakes, not intent.
+// pushes to main or dev, merging pull requests, deployments, lifting the test lock, deleting folders,
+// throwing away work or docker data and adding files with secrets to a repo. Catches mistakes, not intent.
 
-const os = require('node:os');
-const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { checkDelete, checkDocker, checkGitLoss, tempVariables } = require('./lib/deletions.js');
+const { resolveFolder, withFolders } = require('./lib/folders.js');
 const { parse } = require('./lib/shell.js');
+const { checkAdd } = require('./lib/staging.js');
 
 // Codex knows no "ask", only "deny", and on Windows runs PowerShell under the tool name Bash.
 const CODEX = process.argv.includes('--codex');
@@ -17,19 +19,11 @@ const PUSH_VALUE_OPTIONS = new Set(['-o', '--push-option', '--receive-pack', '--
 
 const isOption = (word) => word.startsWith('-') && word.length > 1;
 
-// Folder after "cd target", or null when it cannot be known.
-function resolveFolder(cwd, target) {
-  if (target === undefined) return os.homedir();
-  if (/[$`*?]/.test(target) || target === '-') return null;
-  const native = target.replace(/^~(?=$|[\\/])/, () => os.homedir()).replace(/^\/([a-zA-Z])(?=\/|$)/, (_, drive) => (process.platform === 'win32' ? `${drive}:` : `/${drive}`));
-  if (path.isAbsolute(native)) return native;
-  return cwd === null ? null : path.resolve(cwd, native);
-}
-
 function currentBranch(cwd) {
   if (cwd === null) return null;
   try {
-    return execFileSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    // Started from here, so a git.exe in the project folder is never picked up.
+    return execFileSync('git', ['-C', cwd, 'symbolic-ref', '--quiet', '--short', 'HEAD'], { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {
     return null;
   }
@@ -68,7 +62,10 @@ function checkGit(args, cwd) {
     if (args[i] === '-C') folder = resolveFolder(folder, args[i + 1]);
     i += GIT_VALUE_OPTIONS.has(args[i]) ? 2 : 1;
   }
-  return args[i] === 'push' ? checkPush(args.slice(i + 1), folder) : null;
+  const rest = args.slice(i + 1);
+  if (args[i] === 'push') return checkPush(rest, folder);
+  if (args[i] === 'add' || args[i] === 'stage') return checkAdd(rest, folder);
+  return checkGitLoss(args[i], rest);
 }
 
 function checkGh(args) {
@@ -103,10 +100,10 @@ function checkUnlock(name, args) {
 
 // First reason to ask the human, or null.
 function reasonToAsk(text, powershell, start) {
-  let cwd = start;
-  for (const { name, args } of parse(text, powershell)) {
-    if (['cd', 'pushd', 'set-location', 'sl', 'chdir'].includes(name)) cwd = resolveFolder(cwd, args.find((a) => !isOption(a)));
-    const reason = name === 'git' ? checkGit(args, cwd) : name === 'gh' ? checkGh(args) : checkDeploy(name, args) || checkUnlock(name, args);
+  for (const { name, args, shell, cwd } of withFolders(parse(text, powershell), start)) {
+    const deletion = () => checkDelete(name, args, cwd, shell === 'powershell', tempVariables(shell, text));
+    const other = () => checkDeploy(name, args) || checkUnlock(name, args) || deletion() || checkDocker(name, args);
+    const reason = name === 'git' ? checkGit(args, cwd) : name === 'gh' ? checkGh(args) : other();
     if (reason) return reason;
   }
   return null;

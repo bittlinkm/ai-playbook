@@ -8,6 +8,7 @@ Ziel: alle Tests grün, ohne sie zu ändern.
 
 ## Kurzregel
 
+- Für jeden betroffenen Layer die passende Themendatei aus `dev/AGENTS.md` beim jeweiligen Arbeitsschritt anwenden.
 - Kleine Schritte, nach jedem die Tests laufen lassen.
 - Wirkt ein Test falsch: anhalten und fragen.
 - Muster des Projekts übernehmen. Keine neue Abhängigkeit ohne Rückfrage.

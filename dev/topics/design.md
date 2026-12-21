@@ -4,7 +4,7 @@
 - Eigenständiges Design, keine austauschbare KI-Optik. Falls vorhanden: `impeccable`.
 - UI-Components bei Bedarf über 21st.dev (https://21st.dev/) laden oder als Anregung nutzen, statt alles selbst zu bauen.
 - Auf Performance achten, Core Web Vitals im Blick behalten.
-- Sichtbare Änderungen brauchen Playwright-Tests, siehe `process/04-tests.md`.
+- Sichtbare Änderungen brauchen Playwright-Tests, siehe `dev/process/04-tests.md`.
 
 ## Rollen der Design-Skills
 

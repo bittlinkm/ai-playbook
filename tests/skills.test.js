@@ -43,11 +43,11 @@ test('every reference a skill names exists', () => {
 
 // Agents without a skill mechanism only find a skill through its path.
 const USED_IN = {
-  'topics/stack.md': 'skills/web-tech-conventions/SKILL.md',
-  'topics/deployment.md': 'skills/cloudflare-workers-deploy/SKILL.md',
-  'topics/done.md': 'skills/dor-dod-check/SKILL.md',
-  'process/01-refinement.md': 'skills/dor-dod-check/SKILL.md',
-  'process/06-review.md': 'skills/dor-dod-check/SKILL.md',
+  'dev/topics/stack.md': 'skills/web-tech-conventions/SKILL.md',
+  'dev/topics/deployment.md': 'skills/cloudflare-workers-deploy/SKILL.md',
+  'dev/topics/done.md': 'skills/dor-dod-check/SKILL.md',
+  'dev/process/01-refinement.md': 'skills/dor-dod-check/SKILL.md',
+  'dev/process/06-review.md': 'skills/dor-dod-check/SKILL.md',
 };
 
 for (const [file, skill] of Object.entries(USED_IN)) {

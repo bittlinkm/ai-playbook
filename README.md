@@ -1,12 +1,13 @@
 # Playbook
 
-Agentenneutrale Arbeitsweise für die Entwicklung: Prozess, Gates und Themenregeln. Jeder Agent bekommt nur einen Verweis auf dieses Repo und liest die Datei, die zum Thema passt.
+Agentenneutrale Arbeitsweise, aufgeteilt in Bereiche. Jeder Agent lädt die Regeln im Root, ein Projekt nennt in seiner `AGENTS.md` mit `Bereich:` die Bereiche, deren Regeln dazukommen. Aufbau eines Projekts: [`dev/topics/project-setup.md`](dev/topics/project-setup.md).
 
 | Pfad | Inhalt |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | Regeln, die immer gelten, und der Wegweiser |
-| `process/` | Die 6 Schritte mit Gates |
-| `topics/` | Regeln je Thema |
+| [`AGENTS.md`](AGENTS.md) | Regeln, die immer gelten, und der Wegweiser zu den Bereichen |
+| [`dev/`](dev/AGENTS.md) | Entwicklung: `process/` mit den 6 Schritten und Gates, `topics/` mit Regeln je Thema |
+| [`marketing/`](marketing/AGENTS.md) | Marketing, im Aufbau |
+| [`social-media/`](social-media/AGENTS.md) | Social Media, im Aufbau |
 | `skills/` | Eigene Skills für die Entwicklung, für Claude Code [verknüpft](claude/README.md#skills) |
 | `tests/` | Prüft Verweise, Vollständigkeit und dass nichts aus den Guidelines kopiert ist |
 | [`claude/`](claude/README.md) | Hooks und Agents für Claude Code |
@@ -41,7 +42,7 @@ Agents lesen, was hier ausgecheckt ist, auch einen Feature-Branch.
 Neuer Rechner: klonen, danach weiter mit [`guidelines/README.md`](guidelines/README.md).
 
 ```powershell
-git clone https://github.com/bittlinkm/playbook.git $HOME\.playbook
+git clone https://github.com/bittlinkm/ai-playbook.git $HOME\.playbook
 ```
 
 Nach Änderungen prüfen:

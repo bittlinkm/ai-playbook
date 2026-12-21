@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const design = () => fs.readFileSync(path.join(__dirname, '..', 'topics', 'design.md'), 'utf8').replace(/\s+/g, ' ');
+const design = () => fs.readFileSync(path.join(__dirname, '..', 'dev', 'topics', 'design.md'), 'utf8').replace(/\s+/g, ' ');
 
 test('each design skill has a fixed role in a fixed order', () => {
   const text = design();

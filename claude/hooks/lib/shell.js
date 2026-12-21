@@ -33,23 +33,28 @@ function closing(text, open) {
   return text.length;
 }
 
-function tokenize(text, powershell) {
+// Each command is { words, nested, scope }. Only Bash gives "( ... )" a folder of its own.
+function tokenize(text, powershell, root) {
   const escape = powershell ? '`' : '\\';
   const commands = [];
-  const nested = [];
+  let scope = root;
+  let nested = [];
   let words = [];
   let word = null;
+  let quoted = false;
   const add = (c) => {
     word = (word === null ? '' : word) + c;
   };
   const endWord = () => {
     if (word !== null) words.push(word);
     word = null;
+    quoted = false;
   };
   const endCommand = () => {
     endWord();
-    if (words.length) commands.push(words);
+    if (words.length) commands.push({ words, nested, scope });
     words = [];
+    nested = [];
   };
   // Takes over "$(...)" and, in Bash, backticks; returns the index of their last character.
   const substitution = (i) => {
@@ -68,11 +73,13 @@ function tokenize(text, powershell) {
       if (text[i] === '\r') i += 1;
       if (i < text.length && text[i] !== '\n') add(text[i]);
     } else if (c === "'") {
+      quoted = true;
       const end = text.indexOf("'", i + 1);
       const stop = end === -1 ? text.length : end;
       add(text.slice(i + 1, stop));
       i = stop;
     } else if (c === '"') {
+      quoted = true;
       add('');
       for (i += 1; i < text.length && text[i] !== '"'; i += 1) {
         if (text[i] === escape && i + 1 < text.length) {
@@ -88,18 +95,26 @@ function tokenize(text, powershell) {
       const end = text.indexOf('\n', i);
       i = end === -1 ? text.length : end - 1;
     } else if (c === '<' || c === '>') {
+      // The 2 of "2>log" and, in PowerShell, the * of "*>log" name an output and are no argument.
+      if (!quoted && (/^\d+$/.test(word || '') || (powershell && word === '*'))) word = null;
       endWord();
-      words.push(c);
-      if (text[i + 1] === '&') {
-        i += 1;
-        while (/[0-9-]/.test(text[i + 1] || '')) i += 1;
+      const joined = /^&[0-9-]+/.exec(text.slice(i + 1, i + 12));
+      // "2>&1" joins two outputs, so no file follows.
+      if (joined) i += joined[0].length;
+      else {
+        words.push(c);
+        if (text[i + 1] === '&' || (c === '>' && text[i + 1] === '>')) i += 1;
       }
-    } else if (';&|()\n'.includes(c)) endCommand();
+    } else if (';&|()\n'.includes(c)) {
+      endCommand();
+      if (c === '(' && !powershell) scope = { parent: scope };
+      if (c === ')' && scope !== root) scope = scope.parent;
+    }
     else if (c === ' ' || c === '\t' || c === '\r') endWord();
     else add(c);
   }
   endCommand();
-  return { commands, nested };
+  return commands;
 }
 
 const program = (word) =>
@@ -117,22 +132,28 @@ function simplify(words) {
   return rest;
 }
 
-// List of { name, args } in order of appearance, including substitutions and "bash -c" strings.
-function parse(text, powershell = false, depth = 0) {
+// List of { name, args, shell, scope } in the order they run, including substitutions, "bash -c" and "cmd /c" strings.
+// shell is bash, powershell or cmd. Commands with the same scope share their current folder, scope.parent is the shell around it.
+function parse(text, powershell = false, depth = 0, shell = powershell ? 'powershell' : 'bash', root = { parent: null }) {
   if (depth > MAX_DEPTH) return [];
-  const { commands, nested } = tokenize(stripHereDocs(text, powershell), powershell);
   const result = [];
-  for (const words of commands) {
+  const add = (script, inner, scope) => result.push(...parse(script, inner !== 'bash', depth + 1, inner, scope));
+  for (const { words, nested, scope } of tokenize(stripHereDocs(text, powershell), powershell, root)) {
+    for (const inner of nested) add(inner, shell, { parent: scope });
     const [first, ...args] = simplify(words);
     if (first === undefined) continue;
     const name = program(first);
-    result.push({ name, args });
+    result.push({ name, args, shell, scope });
     const script = SHELLS.has(name) ? args[args.findIndex((a) => /^-(c|lc|command)$/i.test(a)) + 1] : name === 'eval' ? args.join(' ') : undefined;
     if (script !== undefined && (name === 'eval' || args.some((a) => /^-(c|lc|command)$/i.test(a)))) {
-      result.push(...parse(script, name === 'powershell' || name === 'pwsh', depth + 1));
+      // eval runs in the same shell, the others start a new one.
+      if (name === 'eval') add(script, shell, scope);
+      else add(script, name === 'powershell' || name === 'pwsh' ? 'powershell' : 'bash', { parent: scope });
     }
+    // Git Bash needs "cmd //c". Backslashes are no escapes in cmd, as in PowerShell.
+    const run = name === 'cmd' ? args.findIndex((a) => /^\/\/?[ck]$/i.test(a)) : -1;
+    if (run !== -1) add(args.slice(run + 1).join(' '), 'cmd', { parent: scope });
   }
-  for (const inner of nested) result.push(...parse(inner, powershell, depth + 1));
   return result;
 }
 

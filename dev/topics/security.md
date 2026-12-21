@@ -24,8 +24,12 @@ Vorgaben zum Ablauf eines Projekts: `guidelines/shared-wiki/SDLC-%2D-Software-De
 
 - Eingaben serverseitig prüfen, Ausgaben passend maskieren, Abfragen parametrisieren.
 - Rechte auf dem Server prüfen, so wenig Rechte wie möglich.
+- Für Sessions und Tokens Ablauf, Erneuerung und Widerruf festlegen. Logout und Rollenwechsel auch mit alten Zugangsdaten prüfen. Entzogene Rechte dürfen nicht weiter gelten.
+- Login, Registrierung, Passwort-Reset und öffentliche Endpunkte nach `dev/topics/performance.md` begrenzen. Für Fehlerberichte gilt `dev/topics/operations.md`.
 - Secrets nie in Code, Repo oder Log. Keine eigene Kryptografie.
 
 ## Hilfen
+
+Zehn typische Angriffe zum Nachstellen: `dev/topics/release-check.md`.
 
 Falls vorhanden: `security-review` für Änderungen, `security-audit-cloudflare` für ganze Projekte.

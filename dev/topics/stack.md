@@ -18,3 +18,11 @@ Falls vorhanden, vor dem ersten Code laden:
 | ASP.NET Core Web API | `dotnet-webapi` |
 
 Ohne Skill: Muster aus den Nachbardateien übernehmen.
+
+## Neue Skills
+
+Jeder sichtbare Skill kostet in jeder Session Kontext.
+
+- Neuer Skill, der nicht vom Playbook genannt wird: in `~/.claude/settings.json` unter `skillOverrides` auf `"user-invocable-only"` setzen. Er läuft dann nur per `/name`.
+- Vom Playbook genannte Skills bleiben sichtbar, sonst findet der Agent sie nicht.
+- Jeden neuen oder entfernten Skill in `~/.claude/SKILLS.md` nachtragen.

@@ -1,9 +1,12 @@
 # Playbook
 
-Bei Entwicklungsarbeit zuerst `~/.playbook/AGENTS.md` lesen
+Zuerst `~/.playbook/AGENTS.md` lesen
 (Windows: `%USERPROFILE%\.playbook\AGENTS.md`) und danach arbeiten.
+Dann die Bereiche aus der Zeile `Bereich:` in der `AGENTS.md` des Projekts:
+je Bereich `~/.playbook/<bereich>/AGENTS.md`. Ohne Angabe bei
+Entwicklungsarbeit `~/.playbook/dev/AGENTS.md`.
 Von dort nur die Datei lesen, die zum aktuellen Schritt gehört.
-Ist die Datei nicht lesbar: melden und vor Änderungen fragen.
+Ist eine Datei nicht lesbar: melden und vor Änderungen fragen.
 
 `~/.playbook/guidelines/` nicht lesen, auch wenn das Playbook darauf verweist.
 Stattdessen gilt die Kurzregel im jeweiligen Schritt.

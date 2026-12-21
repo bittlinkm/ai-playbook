@@ -30,7 +30,7 @@ mkdir -p "$HOME/.agents/skills"; for d in "$HOME"/.playbook/skills/*/; do n=$(ba
 
 | Hook | Wirkung in Codex |
 |---|---|
-| `command-guard.js` | Force-Push, Push auf `main` oder `dev`, Branch löschen auf dem Server, PR-Merge, Deployment und Aufheben der Testsperre werden abgelehnt (deny). Codex kennt keine Nachfrage, der Mensch führt diese Befehle selbst aus. |
+| `command-guard.js` | Force-Push, Push auf `main` oder `dev`, Branch löschen auf dem Server, PR-Merge, Deployment, Aufheben der Testsperre, `git add` von Dateien mit Secrets und das Löschen von Ordnern, Git-Arbeit und Docker-Daten werden abgelehnt (deny). Codex kennt keine Nachfrage, der Mensch führt diese Befehle selbst aus. |
 | `secret-guard.js` | blockiert das Lesen von Secrets in Befehlen und jedes `apply_patch` auf solche Dateien |
 
 `onFailure: block`: Fehlt Node oder scheitert ein Wächter, lässt Codex den Aufruf nicht durch. Unter Windows führt Codex Befehle in PowerShell aus, meldet sie aber als `Bash`. Mit `--codex` lesen die Wächter sie unter Windows deshalb als PowerShell.
