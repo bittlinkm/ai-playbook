@@ -1,0 +1,21 @@
+'use strict';
+// Run: node --test claude/hooks/secret-guard.windows.more.test.js
+// Edge cases found while teaching the secret guard Windows paths.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+function status(tool_name, command) {
+  const input = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name, tool_input: { command } });
+  return spawnSync(process.execPath, [path.join(__dirname, 'secret-guard.js')], { input, encoding: 'utf8' }).status;
+}
+function check(title, expected, commands, tool = 'Bash') {
+  for (const command of commands) test(`${title}: ${tool} ${command}`, () => assert.equal(status(tool, command), expected));
+}
+
+check('still blocks a search with capital options', 2, ['grep -E KEY .env', 'grep -F KEY app/.env', "awk -F '=' '{print $2}' .env", "awk -F= '{print $2}' .env", "sed -E -n '1p' .env", 'grep -f .env notes.md']);
+check('blocks other marked paths', 2, [String.raw`grep KEY '\\server\share\.env'`, String.raw`grep KEY "$USERPROFILE\.env"`, String.raw`grep KEY < "app\.env"`]);
+check('keeps blocking relative paths in PowerShell', 2, [String.raw`Select-String KEY app\.env`, String.raw`Select-String -Pattern KEY -Path app\.env`, String.raw`sls KEY .\app\.env`], 'PowerShell');
+check('allows patterns with a slash behind the backslash', 0, [String.raw`sed -e "s/process\.env/x/" -e "s/a/b/" src/app.ts`, String.raw`rg "(process|meta)\.env" -g "*.ts"`]);

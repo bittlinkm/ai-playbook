@@ -16,11 +16,10 @@ const READERS = new Set(
 // Their first plain argument is a pattern or program, not a file.
 const PATTERN_FIRST = new Set('grep egrep fgrep rg select-string sls sed awk gawk jq'.split(' '));
 
-// In Bash a backslash is no path separator.
-function isSecret(file, backslash = true) {
+function isSecret(file) {
   // A glob counts as the names it obviously covers: .env* as .env, *.key as x.key.
   const name = file
-    .split(backslash ? /[\\/]/ : '/')
+    .split(/[\\/]/)
     .pop()
     .toLowerCase()
     .replace(/^\*(?=\.)/, 'x')
@@ -35,17 +34,24 @@ function alternatives(glob) {
   return brace ? brace[2].split(',').flatMap((part) => alternatives(brace[1] + part + brace[3])) : [glob];
 }
 
+// "process\.env" is a search pattern, "C:\x\.env" and ".\.env" are paths. "app\.env" could be both and counts as a pattern.
+function looksLikePattern(word) {
+  return /\\\.[^\\/]*$/.test(word) && !/^([a-z]:|\.{1,2}\\|~|\$|\\\\)/i.test(word);
+}
+
 function readsSecret(text, powershell) {
-  const secret = (word) => isSecret(word, powershell);
-  for (const { name, args } of parse(text, powershell)) {
-    if (args.some((arg, i) => args[i - 1] === '<' && secret(arg))) return true;
+  for (const { name, args, shell } of parse(text, powershell)) {
+    if (args.some((arg, i) => args[i - 1] === '<' && isSecret(arg))) return true;
     if (!READERS.has(name)) continue;
     const files = args.filter((arg, i) => !arg.startsWith('-') && arg !== '<' && arg !== '>' && args[i - 1] !== '>');
-    const patternGiven = args.some((arg) => /^(-e|-f|--regexp|--file|-pattern)\b/i.test(arg));
-    if (files.slice(PATTERN_FIRST.has(name) && !patternGiven ? 1 : 0).some(secret)) return true;
+    const searches = PATTERN_FIRST.has(name);
+    // Case matters: grep -E and -F take no value.
+    const patternGiven = args.some((arg) => /^(-e|-f|--regexp|--file)\b/.test(arg) || /^-pattern\b/i.test(arg));
+    const candidates = files.slice(searches && !patternGiven ? 1 : 0);
+    if (candidates.some((file) => isSecret(file) && !(searches && shell === 'bash' && looksLikePattern(file)))) return true;
   }
   // [IO.File]::ReadAllText(".env") is an expression, not a command with arguments.
-  return powershell && /::(ReadAll|ReadLines|OpenRead|OpenText)/i.test(text) && (text.match(/["'][^"']+["']/g) || []).some((quoted) => secret(quoted.slice(1, -1)));
+  return powershell && /::(ReadAll|ReadLines|OpenRead|OpenText)/i.test(text) && (text.match(/["'][^"']+["']/g) || []).some((quoted) => isSecret(quoted.slice(1, -1)));
 }
 
 function block() {
