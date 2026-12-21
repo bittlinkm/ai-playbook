@@ -42,7 +42,7 @@ Agents lesen, was hier ausgecheckt ist, auch einen Feature-Branch.
 Neuer Rechner: klonen, danach weiter mit [`guidelines/README.md`](guidelines/README.md).
 
 ```powershell
-git clone https://github.com/bittlinkm/playbook.git $HOME\.playbook
+git clone https://github.com/bittlinkm/ai-playbook.git $HOME\.playbook
 ```
 
 Nach Änderungen prüfen:
