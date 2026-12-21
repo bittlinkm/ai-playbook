@@ -2,13 +2,31 @@
 
 Lesen: vor einem Merge nach `main` und wenn eine Story einen der Punkte berührt.
 
-## Wann
-
 - Die ganze Liste beim ersten Livegang und wenn Login, Formular, Datenbank, Upload oder KI dazukommt.
-- Sonst nur die Punkte, die die Änderung betrifft. Reine Textänderung: keine.
+- Bei jedem Livegang alle 13 Layer einordnen. Unveränderte Layer dürfen auf weiterhin gültige Belege verweisen. Die Detailtests unten sonst nur bei betroffenen Punkten ausführen. Reine Textänderungen brauchen keine neuen Tests.
 - Der Agent prüft und schreibt das Ergebnis in den PR nach `main`, je Punkt eines von dreien: geprüft mit Beleg, trifft nicht zu mit Grund, offen.
 - Bei offenen Punkten entscheidet der Mensch, ob es trotzdem live geht.
 - Angriffe nur im eigenen Projekt ausprobieren, lokal oder auf `dev`, mit Testkonten und erfundenen Daten, nicht auf der Live-Seite.
+
+## 13 Layer
+
+Je Layer den Status wie oben festhalten. Nur tatsächlich benötigte Funktionen einplanen. Bei verwalteten Diensten die relevante Konfiguration oder Zusage des Anbieters belegen.
+
+| Nr | Layer | So prüfen | Erwartet |
+|---|---|---|---|
+| 1 | Frontend & Foundations | Hauptablauf mobil und per Tastatur durchspielen, vor und zurück navigieren. | Fokus, Layout und Zustand bleiben nachvollziehbar. |
+| 2 | APIs & Backend-Logik | Gültige und ungültige Anfragen sowie Ausfall einer Integration testen. | Geschäftsregeln gelten serverseitig, Fehler hinterlassen konsistente Daten. |
+| 3 | Datenbank & Storage | Migration und Dateizugriff mit Testdaten prüfen. | Daten bleiben korrekt und nur Berechtigte haben Zugriff. |
+| 4 | Auth & Permissions | Nach Logout, Ablauf und Rechteentzug erneut auf geschützte Daten zugreifen. | Der Server lehnt unberechtigte Zugriffe ab. |
+| 5 | Hosting & Deployment | Zielumgebung, Build und Rückweg prüfen. | Die richtige Version ist zugeordnet, die vorige wiederherstellbar. |
+| 6 | Cloud & Compute | Ressourcenbedarf mit Limits und Budget vergleichen. | Grenzen und Verhalten bei Überschreitung sind bekannt und akzeptiert. |
+| 7 | CI/CD & Versionierung | Commit mit Build und Testlauf abgleichen. | Die erforderlichen Checks sind für genau diesen Stand grün. |
+| 8 | Security & Rollen | Rollenmatrix, Secrets und Schutzmaßnahmen anhand der Security-Tests prüfen. | Keine Rechteausweitung oder offengelegten Secrets. |
+| 9 | Rate Limiting | Vereinbartes Limit in der Testumgebung überschreiten. | Weitere Anfragen werden begrenzt, andere Nutzer bleiben handlungsfähig. |
+| 10 | Caching & CDN | Daten ändern und mit zwei Konten erneut abrufen. | Daten sind rechtzeitig aktuell, private Inhalte bleiben getrennt. |
+| 11 | Load Balancing & Scaling | Spitzenlast simulieren und bei mehreren Instanzen die Verteilung prüfen. | Antwortzeiten und Fehlerquote bleiben im vereinbarten Rahmen. |
+| 12 | Error Tracking & Logs | Testfehler auslösen und vom Alarm bis zum Log verfolgen. | Zuständige erhalten den Alarm und können den Fehler zuordnen. |
+| 13 | Availability & Recovery | Ausfall und isolierten Restore anhand des letzten Protokolls prüfen. | Verfügbarkeit, Datenverlust und Wiederherstellungszeit erfüllen die Ziele. |
 
 ## Security
 
