@@ -41,12 +41,14 @@ function tokenize(text, powershell, root) {
   let nested = [];
   let words = [];
   let word = null;
+  let quoted = false;
   const add = (c) => {
     word = (word === null ? '' : word) + c;
   };
   const endWord = () => {
     if (word !== null) words.push(word);
     word = null;
+    quoted = false;
   };
   const endCommand = () => {
     endWord();
@@ -71,11 +73,13 @@ function tokenize(text, powershell, root) {
       if (text[i] === '\r') i += 1;
       if (i < text.length && text[i] !== '\n') add(text[i]);
     } else if (c === "'") {
+      quoted = true;
       const end = text.indexOf("'", i + 1);
       const stop = end === -1 ? text.length : end;
       add(text.slice(i + 1, stop));
       i = stop;
     } else if (c === '"') {
+      quoted = true;
       add('');
       for (i += 1; i < text.length && text[i] !== '"'; i += 1) {
         if (text[i] === escape && i + 1 < text.length) {
@@ -91,11 +95,15 @@ function tokenize(text, powershell, root) {
       const end = text.indexOf('\n', i);
       i = end === -1 ? text.length : end - 1;
     } else if (c === '<' || c === '>') {
+      // The 2 of "2>log" and, in PowerShell, the * of "*>log" name an output and are no argument.
+      if (!quoted && (/^\d+$/.test(word || '') || (powershell && word === '*'))) word = null;
       endWord();
-      words.push(c);
-      if (text[i + 1] === '&') {
-        i += 1;
-        while (/[0-9-]/.test(text[i + 1] || '')) i += 1;
+      const joined = /^&[0-9-]+/.exec(text.slice(i + 1, i + 12));
+      // "2>&1" joins two outputs, so no file follows.
+      if (joined) i += joined[0].length;
+      else {
+        words.push(c);
+        if (text[i + 1] === '&' || (c === '>' && text[i + 1] === '>')) i += 1;
       }
     } else if (';&|()\n'.includes(c)) {
       endCommand();
