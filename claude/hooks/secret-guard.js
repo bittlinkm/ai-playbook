@@ -3,30 +3,17 @@
 // In Codex (--codex) it also blocks apply_patch on such files.
 // Catches mistakes, not intent: scripts and programs can still read such files.
 
+const { isSecret } = require('./lib/secrets.js');
 const { parse } = require('./lib/shell.js');
 
 // Codex runs PowerShell under the tool name Bash on Windows.
 const CODEX = process.argv.includes('--codex');
 
-const EXAMPLE = /\.(example|sample|template|dist|defaults|test)$/;
-const SECRET = [/^\.env(\..+)?$/, /^\.dev\.vars(\..+)?$/, /\.(pfx|p12|key)$/, /^id_(rsa|dsa|ecdsa|ed25519)$/, /^\.credentials\.json$/];
 const READERS = new Set(
   'cat type gc get-content less more head tail bat nl tac cut sort strings xxd od hexdump base64 jq source . grep egrep fgrep rg select-string sls sed awk gawk'.split(' '),
 );
 // Their first plain argument is a pattern or program, not a file.
 const PATTERN_FIRST = new Set('grep egrep fgrep rg select-string sls sed awk gawk jq'.split(' '));
-
-function isSecret(file) {
-  // A glob counts as the names it obviously covers: .env* as .env, *.key as x.key.
-  const name = file
-    .split(/[\\/]/)
-    .pop()
-    .toLowerCase()
-    .replace(/^\*(?=\.)/, 'x')
-    .replace(/\*/g, '')
-    .replace(/\.$/, '');
-  return !EXAMPLE.test(name) && SECRET.some((pattern) => pattern.test(name));
-}
 
 // "*.{ts,key}" as "*.ts" and "*.key", so every alternative is checked.
 function alternatives(glob) {
