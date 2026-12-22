@@ -21,7 +21,7 @@ Jeder Skill hat eine feste Rolle, sonst mischen sich ihre Regeln. Wer erstellt, 
 
 - Gibt es eine Vorlage (Entwurf, Design aus Claude Design), prüft `hallmark` sie und schlägt 1–2 Alternativen vor: Palette, Schriftpaar, Abstände, Hero, als Screenshots. Die Alternativen bauen auf der Marke der Vorlage auf, nicht auf einem fremden Stil. Der Mensch wählt. Wählt er nichts, gilt die Vorlage. Die gewählte Variante durchläuft danach die Schritte 4 und 5.
 - `hallmark` nur für neue Seiten und Redesigns, nicht für kleine Änderungen. Markenfarben, Schrift und Texte bleiben, auch wenn eine Regel des Skills dagegen spricht. Die Markenfarbe bleibt im ersten Bildschirm sichtbar.
-- `hallmark` ist nicht vorhanden: melden, der Mensch entscheidet über die Installation. Seine Install- und Hook-Skripte nicht ausführen.
+- Fehlt `hallmark`: melden, der Mensch entscheidet über die Installation. Seine Install- und Hook-Skripte nicht ausführen.
 - `ui-ux-pro-max` nur ohne eigene Marke, als Ideenquelle für Palette und Schriftpaar.
 - Schriften selbst hosten, keine Google Fonts, auch wenn ein Skill sie vorschlägt.
 - Die Abnahme macht der Mensch.
