@@ -45,6 +45,7 @@ Vor der Arbeit am Thema die Datei lesen:
 | Stand, offene Punkte, Doku: was steht in GitHub, Repo, Notion | `dev/topics/documentation.md` |
 | Stack, Framework, Konventionen | `dev/topics/stack.md` |
 | Oberfläche, Design, Diagramme | `dev/topics/design.md` |
+| Feedback-Schleife: KI-Tester spielen Nutzer, auf Zuruf | `dev/topics/feedback.md` |
 | Deployment, CMS | `dev/topics/deployment.md` |
 | Livegang, Merge nach `main`: Checkliste | `dev/topics/release-check.md` |
 | Fertig melden, Definition of Done | `dev/topics/done.md` |
