@@ -2,6 +2,9 @@
 
 - Frontend: Angular oder Astro.
 - Backend: nur wenn nötig, dann C#.
+- Skripte und Tooling: JavaScript mit Node, möglichst ohne Abhängigkeiten.
+- Python: nur, wenn eine nötige Bibliothek in Node fehlt oder das Projekt es schon nutzt.
+- Rust: vorerst nicht, auch nicht als Ersatz für Python oder C#. Ausnahmen nur nach Absprache.
 - Bestehendes Projekt: dessen Stack und Konventionen gehen vor.
 - Doku zu Bibliotheken und Werkzeugen aktuell nachschlagen, nicht aus dem Gedächtnis.
 - Node-Version wechseln (`nvm use`) macht der Mensch: Unter Windows braucht es Adminrechte, und scheitert es, fehlt `node` ganz und alle Hooks fallen aus. Der Agent nennt nur den Befehl.
