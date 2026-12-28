@@ -68,7 +68,8 @@ const TOPICS = {
   stack: ['Angular oder Astro', 'nur wenn nötig, dann C#', 'web-tech-conventions', 'astro-webapp-conventions', 'angular-webapp-conventions', 'dotnet-webapi', 'skillOverrides', 'user-invocable-only', 'vom Playbook genannt', '~/.claude/SKILLS.md'],
   design: ['21st.dev', 'impeccable', 'superpowers:brainstorming', 'nicht raten', 'Core Web Vitals', 'excalidraw-diagram', 'NotebookLM', 'nicht für Code'],
   deployment: ['Cloudflare Workers Builds', '`<projekt>-dev`', 'live', 'nur mit Go', 'wrangler deploy', 'npm run deploy', 'cloudflare-workers-deploy', 'CMS', 'Fast-Forward-Push'],
-  done: ['Nichts ohne Beweis', 'Test, der ihn nachstellt', 'dor-dod-check', 'keine neuen Warnungen', 'alte nur gemeldet', 'Doku bei Bedarf', 'Conventional Commits', 'anderen Menschen'],
+  done: ['Nichts ohne Beweis', 'Test, der ihn nachstellt', 'dor-dod-check', 'keine neuen Warnungen', 'alte nur gemeldet', 'Doku bei Bedarf', 'Issue und Board stimmen überein', 'Conventional Commits', 'anderen Menschen'],
+  documentation: ['genau einen Ort', 'Issue und Board', '„Als Nächstes“', '`AGENTS.md` und `docs/`', 'Notion', 'kein Ticket-Status', 'Passwort-Manager', 'Keine Beträge', 'Item closed', 'Auto-close issue', 'im Browser'],
   security: ['Secure-Code-Guideline/Authentifizierung-und-Autorisierung.md', 'Secure-Code-Guideline/Datenvalidierung-und-%2Dverarbeitung.md', 'Secure-Code-Guideline/Fehlerbehandlung-und-Logging.md', 'SDLC-%2D', 'Kurzregel ohne Quelle', 'security-audit-cloudflare'],
 };
 
