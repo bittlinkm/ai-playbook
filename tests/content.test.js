@@ -70,6 +70,7 @@ const TOPICS = {
   deployment: ['Cloudflare Workers Builds', '`<projekt>-dev`', 'live', 'nur mit Go', 'wrangler deploy', 'npm run deploy', 'cloudflare-workers-deploy', 'CMS', 'Fast-Forward-Push'],
   done: ['Nichts ohne Beweis', 'Test, der ihn nachstellt', 'dor-dod-check', 'keine neuen Warnungen', 'alte nur gemeldet', 'Doku bei Bedarf', 'Issue und Board stimmen überein', 'Conventional Commits', 'anderen Menschen'],
   documentation: ['genau einen Ort', 'Issue und Board', '„Als Nächstes“', '`AGENTS.md` und `docs/`', 'Notion', 'kein Ticket-Status', 'Passwort-Manager', 'Keine Beträge', 'Item closed', 'Auto-close issue', 'im Browser'],
+  feedback: ['Auf Zuruf', 'kein Gate', 'drei Tester', 'selbst nachstellen', 'Go', 'höchstens drei Runden', 'lokale Version', 'technisch blockieren', 'ersetzen keine Tests aus Schritt 4', 'Playwright', 'mobile-agent-testers', 'Store-Release'],
   security: ['Secure-Code-Guideline/Authentifizierung-und-Autorisierung.md', 'Secure-Code-Guideline/Datenvalidierung-und-%2Dverarbeitung.md', 'Secure-Code-Guideline/Fehlerbehandlung-und-Logging.md', 'SDLC-%2D', 'Kurzregel ohne Quelle', 'security-audit-cloudflare'],
 };
 
