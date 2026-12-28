@@ -32,6 +32,6 @@ Beim ersten Arbeiten im Projekt ansprechen: `CLAUDE.md` mit eigenem Inhalt, kein
   - Status: Backlog, Als Nächstes, In Arbeit, Review, Fertig
   - Felder: Priorität (Hoch, Mittel, Niedrig), Schätzung (Tage), Ist (Tage), Iteration
   - Views: Tabelle und eine Board-View „Kanban“, gruppiert nach Status
-- Anlegen nach Go. Board, Status und Felder per `gh`, die Board-View legt der Mensch im Browser an.
+- Anlegen nach Go. Board, Status und Felder per `gh`, die Board-View legt der Mensch im Browser an. Automatik einschalten: siehe `dev/topics/documentation.md`.
 - Stories und Bugs kommen als Issues auf das Board, siehe `dev/process/01-refinement.md`.
 - Privates Projekt ohne Board: beim ersten Arbeiten im Projekt ansprechen.

@@ -11,6 +11,7 @@
 - [ ] Build ohne Fehler, keine neuen Warnungen
 - [ ] Warnungen im geänderten Code behoben, alte nur gemeldet
 - [ ] Tests grün
-- [ ] Doku bei Bedarf aktualisiert
+- [ ] Doku bei Bedarf aktualisiert, am richtigen Ort nach `dev/topics/documentation.md`
+- [ ] Issue und Board stimmen überein, offene Kriterien haben ein eigenes Issue
 - [ ] PR-Titel nach Conventional Commits
 - [ ] Review durch einen anderen Menschen steht aus oder liegt vor. Der Agent erfüllt das nie selbst.
