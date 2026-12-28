@@ -42,6 +42,7 @@ Vor der Arbeit am Thema die Datei lesen:
 |---|---|
 | Branch, Commit, Push, PR, Merge | `dev/topics/git.md` |
 | Neues Projekt, `AGENTS.md` | `dev/topics/project-setup.md` |
+| Stand, offene Punkte, Doku: was steht in GitHub, Repo, Notion | `dev/topics/documentation.md` |
 | Stack, Framework, Konventionen | `dev/topics/stack.md` |
 | Oberfläche, Design, Diagramme | `dev/topics/design.md` |
 | Deployment, CMS | `dev/topics/deployment.md` |
